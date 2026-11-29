@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chat Evidence">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+<title>Chat Evidence Review</title>
+<style>
+/* VOICE: clinical, calm, exact — a solicitor's evidence bundle, not a thriller.
+   IDEA: an evidence ledger — every message is an exhibit with a stamp, a source and a note.
+   PICTURE: the upload tray, then the ledger itself; flags read like tabbed exhibit labels.
+   COLOUR and TYPE: white paper, near-black ink, one evidence-tape red; system UI font, system serif for quoted messages.
+   LAYOUT: one column up to 1100px; summary strip, tabs, ledger; stacks cleanly on a phone. */
+:root{color-scheme:light;--bg:#ffffff;--panel:#f4f5f7;--ink:#15171a;--mute:#5b616b;--line:#dfe2e7;--acc:#c8102e;--accbg:#fdecee;--p0:#2457c5;--p1:#0f766e;--p2:#8a5a00;--p3:#6b7280;--mark:#ffe08a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121417;--panel:#1b1e23;--ink:#ebe9e4;--mute:#a3a8b0;--line:#2c3038;--acc:#ff5c6c;--accbg:#3a1a1f;--p0:#7ea3ff;--p1:#4fd1c5;--p2:#e0b252;--p3:#9ca3af;--mark:#6b5310}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121417;--panel:#1b1e23;--ink:#ebe9e4;--mute:#a3a8b0;--line:#2c3038;--acc:#ff5c6c;--accbg:#3a1a1f;--p0:#7ea3ff;--p1:#4fd1c5;--p2:#e0b252;--p3:#9ca3af;--mark:#6b5310}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{padding:clamp(24px,4vw,48px) 0 18px;border-bottom:3px solid var(--ink)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+h3{font-size:17px;margin:18px 0 8px}
+.lede{max-width:68ch;color:var(--mute);margin:0}
+.lock{display:inline-flex;gap:8px;align-items:center;margin-top:12px;font-weight:600;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:6px}
+.lock svg{flex:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:15px}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+:focus-visible{outline:3px solid var(--p0);outline-offset:2px}
+input[type=text],input[type=search],input[type=date],input[type=number],select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{width:100%;min-height:64px;resize:vertical}
+.tray{margin:24px 0;border:2px dashed var(--line);border-radius:14px;padding:clamp(22px,4vw,40px);display:grid;gap:14px;justify-items:start;background:var(--panel);transition:border-color .2s}
+.tray.drag{border-color:var(--acc)}
+.tray strong{font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.note{font-size:14px;color:var(--mute)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:20px 0}
+.strip>div{background:var(--bg);padding:14px 16px}
+.k{font-size:13px;color:var(--mute)}.v{font-size:22px;font-weight:700;line-height:1.2}
+.hash{font:13px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.who{display:inline-flex;align-items:center;gap:6px;margin-right:10px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;margin-top:8px;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;flex:none}
+.tabs button[aria-selected=true]{border-bottom-color:var(--acc)}
+.tabs .n{font-weight:500;color:var(--mute);margin-left:4px}
+section.view{padding:20px 0 40px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.chip{min-height:36px;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:600}
+.msg{border-bottom:1px solid var(--line);padding:14px 0;display:grid;gap:6px}
+.msg.tgt{background:var(--accbg);margin:0 -10px;padding:14px 10px;border-radius:8px}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.meta b{color:var(--ink)}
+.txt{font:17px/1.5 ui-serif,"New York",Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.txt.sys{font:italic 15px/1.5 -apple-system,system-ui,sans-serif;color:var(--mute)}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;border:1px solid var(--acc);color:var(--acc);white-space:nowrap}
+.tag.w1{border-color:var(--line);color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.ref{font-weight:800;color:var(--acc)}
+.bars{display:grid;gap:4px}
+.br{display:grid;grid-template-columns:76px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:13px}
+.br .t{display:grid;gap:2px}.br .t i{display:block;height:7px;border-radius:2px}
+.br .c{text-align:right;font-variant-numeric:tabular-nums}
+.hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;align-items:end;height:110px;border-bottom:1px solid var(--line)}
+.hours i{display:block;border-radius:2px 2px 0 0}
+.hl{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));font-size:11px;color:var(--mute)}
+.hl span{text-align:center}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
+.filters label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
+.warn{background:var(--panel);border-left:4px solid var(--acc);padding:14px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.warn p{margin:6px 0}
+dialog{width:min(760px,96vw);max-height:88vh;border:1px solid var(--line);border-radius:12px;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.db{padding:4px 16px 16px}
+.prog{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px}
+.pcard{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(460px,100%);display:grid;gap:10px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.pcard b{font-size:19px}
+.pbar{height:12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--acc);border-radius:999px;transition:width .15s linear}
+.steps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:14px}
+.steps li{display:flex;gap:8px;align-items:center;color:var(--mute)}
+.steps li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--line);flex:none}
+.steps li.now{color:var(--ink);font-weight:600}.steps li.now::before{border-color:var(--acc);border-top-color:transparent;animation:spin .8s linear infinite}
+.steps li.ok{color:var(--ink)}.steps li.ok::before{background:var(--p1);border-color:var(--p1)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.pnum{font-variant-numeric:tabular-nums;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:50}
+#toast.show{opacity:1}
+.hide{display:none!important}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header.top{padding-top:calc(clamp(24px,4vw,48px) + env(safe-area-inset-top))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:30}
+.tabs{top:env(safe-area-inset-top)}
+.install{display:grid;gap:6px;border:1px solid var(--line);border-left:4px solid var(--p0);border-radius:0 10px 10px 0;padding:14px 16px;margin:18px 0 0;background:var(--panel)}
+.install b{font-size:17px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.pickbtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#file:focus-visible+*,.pickbtn:focus-within{outline:3px solid var(--p0)}
+.nojs{background:#fff3cd;color:#3d2e00;border:2px solid #c99a00;border-radius:10px;padding:16px;margin:20px 0}
+.nojs b{display:block;font-size:18px;margin-bottom:6px}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.br{grid-template-columns:58px minmax(0,1fr) 42px}.hl span:nth-child(odd){visibility:hidden}table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>WhatsApp chat evidence review</h1>
+  <p class="lede">Upload a WhatsApp chat export. It flags messages that may matter in family proceedings: threats, abuse, control, use of the children, money, alcohol and admissions. It also maps patterns like late-night messaging and floods of unanswered texts. You then build a dated evidence log to hand to your solicitor.</p>
+  <div class="lock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Runs entirely on this device. Your chat is never uploaded anywhere.</div>
+</header>
+
+<div id="nojs" class="nojs"><b>The app isn't running</b>This page is showing as a preview without running its controls. That happens on iPhone when the .html file is opened from the Files app, Mail or WhatsApp. Open the app's web address in Safari, or its icon on your home screen, instead. If you're already in a browser, check that JavaScript is turned on.</div>
+<div id="install" class="install" hidden><b>Install on this iPhone</b><span>Tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. It then opens like an app, full-screen, and works without internet.</span></div>
+<div id="tray" class="tray">
+  <strong>Choose your chat export</strong>
+  <span class="note">Either file works: the <b>.zip</b> WhatsApp creates when you export, or the <b>.txt</b> inside it (usually called <i>_chat.txt</i> or <i>WhatsApp Chat with …</i>). Zips that include photos and videos are fine; only the chat text is read. You can also drag a file here.</span>
+  <div class="row">
+    <label for="file" class="pickbtn" id="pick">Choose file</label><input id="file" type="file" class="vh">
+    <button id="sample" type="button">Try a fictional sample</button>
+  </div>
+  <div class="row note"><label for="order">Date format in the file</label>
+    <select id="order"><option value="auto">Detect automatically</option><option value="DMY">Day/Month/Year (UK)</option><option value="MDY">Month/Day/Year (US)</option><option value="YMD">Year/Month/Day</option></select>
+  </div>
+  <div id="err" class="warn hide" role="alert"></div>
+</div>
+
+<details id="howto">
+  <summary>How to export a chat from WhatsApp</summary>
+  <p><b>iPhone:</b> open the chat → tap the contact's name at the top → <i>Export Chat</i> → <i>Without Media</i> → <i>Save to Files</i>. Then choose that .zip here.</p>
+  <p><b>Android:</b> open the chat → ⋮ menu → <i>More</i> → <i>Export chat</i> → <i>Without media</i> → save it to your phone or email it to yourself.</p>
+  <p class="note">Keep the original export file untouched, and keep the phone itself. Some WhatsApp versions cap how many messages an export holds. If the earliest date here looks too recent, the export may be cut short. Tell your solicitor if so.</p>
+</details>
+
+<main id="app" class="hide">
+  <div id="srcbar" class="row note" style="margin-top:16px"></div>
+  <div class="strip" id="strip"></div>
+  <div class="row" style="margin-bottom:6px"><b>Analyse messages from:</b><div id="focus" class="row"></div></div>
+  <p class="note" style="margin-top:0">Tip: run it on your own messages too. The other side's lawyers will.</p>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-v="flags" aria-selected="true">Flagged<span class="n" id="nFlags"></span></button>
+    <button role="tab" data-v="patterns" aria-selected="false">Patterns</button>
+    <button role="tab" data-v="search" aria-selected="false">Search</button>
+    <button role="tab" data-v="log" aria-selected="false">Evidence log<span class="n" id="nLog"></span></button>
+  </nav>
+
+  <section class="view" id="v-flags">
+    <div class="chips" id="cats"></div>
+    <div class="row note"><label for="sort">Order</label><select id="sort"><option value="asc">Oldest first</option><option value="desc">Newest first</option><option value="sev">Most serious first</option></select><span id="flagCount"></span></div>
+    <div id="flagList"></div>
+  </section>
+
+  <section class="view hide" id="v-patterns"></section>
+
+  <section class="view hide" id="v-search">
+    <div class="filters">
+      <label>Words or phrase<input id="q" type="search" placeholder="e.g. passport"></label>
+      <label>Sent by<select id="qWho"></select></label>
+      <label>From<input id="qFrom" type="date"></label>
+      <label>To<input id="qTo" type="date"></label>
+      <label>Only show<select id="qSpecial"><option value="">Any message</option><option value="late">Sent 00:00–04:59</option><option value="deleted">Deleted messages</option><option value="caps">All-caps (shouting)</option><option value="media">Media / attachments</option><option value="calls">Missed calls</option></select></label>
+      <label style="grid-auto-flow:column;justify-content:start;align-items:center;gap:8px;min-height:44px"><input id="qRe" type="checkbox"> Pattern (regex)</label>
+    </div>
+    <p class="note" id="qCount"></p>
+    <div id="qList"></div>
+  </section>
+
+  <section class="view hide" id="v-log">
+    <div class="row">
+      <button class="pri" id="expReport">Download report (.html)</button>
+      <button id="expCsv">Download spreadsheet (.csv)</button>
+      <button id="expCopy">Copy as text</button>
+      <label class="row note" style="gap:6px"><input type="checkbox" id="withCtx" checked> Include 3 messages either side</label>
+    </div>
+    <p class="note" id="iosNote" hidden>On iPhone: tap Download report and the share sheet opens. Choose <b>Save to Files</b>, or send it straight to your solicitor with Mail. To make a PDF, open the saved report in Files, tap Share → <b>Print</b>, then Share again from the preview and choose <b>Save to Files</b>.</p>
+    <p class="note">The report opens in any browser and prints to PDF. It records the file's fingerprint so anyone can confirm the messages came from the same export. Notes are saved on this device only.</p>
+    <div id="logList"></div>
+    <div class="row" style="margin-top:16px"><button id="clearLog" class="sm">Clear evidence log</button></div>
+  </section>
+</main>
+
+<div class="warn">
+  <p><b>Read before relying on this.</b> This is a sorting aid, not legal advice. Flags come from matching words and phrases. They miss sarcasm, context and code words, and they catch innocent uses ("I could kill for a coffee"). Read every flagged message in context before using it.</p>
+  <p>Courts look at the whole exchange, including how you replied. Selective extracts can backfire. Your solicitor or barrister decides what to rely on and how to present it, usually with the full export and the device available.</p>
+  <p>If you are in danger, call 999. In the UK, the National Domestic Abuse Helpline is free on 0808 2000 247, and Rights of Women gives free family-law advice.</p>
+</div>
+<footer>Nothing you load here leaves this device: the app is blocked from contacting any server, and works in flight mode once installed. Close the tab to clear the chat from memory; the log notes stay on this device until you clear them.</footer>
+</div>
+
+<dialog id="ctx"><div class="dh"><b id="ctxTitle">Context</b><button class="sm" id="ctxClose">Close</button></div><div class="db"><div class="row" style="margin:10px 0"><button class="sm" id="ctxUp">Show earlier</button></div><div id="ctxList"></div><div class="row" style="margin-top:10px"><button class="sm" id="ctxDown">Show later</button></div></div></dialog>
+<div id="prog" class="prog hide" role="dialog" aria-modal="true" aria-labelledby="progT">
+  <div class="pcard">
+    <b id="progT">Processing your chat</b>
+    <span class="note" id="progF"></span>
+    <div class="pbar" id="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progress"><i id="pfill"></i></div>
+    <div class="row note" style="justify-content:space-between"><span id="progD">Starting…</span><span class="pnum" id="progP">0%</span></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="row" style="justify-content:flex-end"><button class="sm" id="progCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+document.getElementById('nojs').remove();
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toastEl=$('#toast');let tT;
+const toast=m=>{toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>toastEl.classList.remove('show'),3200)};
+const fmtN=n=>n.toLocaleString('en-GB');
+const fmtMB=b=>b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB';
+
+/* ---------- progress ---------- */
+const STAGES={read:['Reading file',15],hash:['Fingerprinting file',5],unzip:['Unzipping chat',15],parse:['Finding messages',35],scan:['Checking for flags',26],ui:['Preparing views',4]};
+const P={on:false,cancelled:false,cur:null,list:[],last:0,
+  start(ids,label,w={}){this.on=true;this.cancelled=false;this.list=ids;this.cur=null;this.last=0;
+    const tot=ids.reduce((t,id)=>t+(w[id]??STAGES[id][1]),0);let acc=0;this.rng={};for(const id of ids){const v=(w[id]??STAGES[id][1])/tot*100;this.rng[id]=[acc,acc+v];acc+=v}
+    $('#progF').textContent=label||'';$('#steps').innerHTML=ids.map(id=>`<li data-s="${id}">${STAGES[id][0]}</li>`).join('');
+    this.paint(0,'Starting…');$('#prog').classList.remove('hide');$('#progCancel').focus()},
+  stage(id,detail){this.cur=id;$$('#steps li').forEach(li=>{const k=this.list.indexOf(li.dataset.s),c=this.list.indexOf(id);li.className=k<c?'ok':k===c?'now':''});this.set(0,detail||STAGES[id][0]+'…')},
+  set(f,detail){if(!this.on||!this.cur)return;const [a,b]=this.rng[this.cur];this.paint(a+(b-a)*Math.max(0,Math.min(1,f)),detail)},
+  paint(pct,detail){pct=Math.max(this.last,pct);this.last=pct;const r=Math.round(pct);$('#pfill').style.width=pct+'%';$('#progP').textContent=r+'%';$('#pbar').setAttribute('aria-valuenow',r);if(detail)$('#progD').textContent=detail},
+  tick(){return new Promise((res,rej)=>setTimeout(()=>this.cancelled?rej(new Error('cancelled')):res(),0))},
+  async finish(){$$('#steps li').forEach(li=>li.className='ok');this.paint(100,'Done');await new Promise(r=>setTimeout(r,350));this.end()},
+  end(){this.on=false;this.cur=null;$('#prog').classList.add('hide')}
+};
+$('#progCancel').onclick=()=>{P.cancelled=true;$('#progD').textContent='Stopping…'};
+
+/* ---------- categories ---------- */
+const CATS=[
+{id:'threat',name:'Threats & intimidation',w:3,t:["you'll regret","you will regret","you'll be sorry","you'll pay for","you will pay for","watch your back","watch yourself","make your life (a )?(living )?hell","destroy you","ruin (you|your life)","(kill|hurt|smash|batter|beat|strangle|stab|slap|punch) you","i know where you","i'll find you","i will find you","coming (round|over|for you)","last warning","or else","you've been warned","you won't get away","i'll make sure you","see what happens","burn (it|the house|your)","end you","finish you","take everything","you'll get what's coming"]},
+{id:'selfharm',name:'Self-harm statements',w:3,t:["kill myself","end it all","end my life","don't want to (live|be here)","suicid(e|al)","better off dead","not be here anymore","overdose","you'll be (to blame|responsible)"]},
+{id:'abuse',name:'Abusive language',w:2,t:["stupid","idiot","moron","useless","worthless","pathetic","disgusting","bitch","slut","whore","cunt","bastard","psycho","crazy","mental case","nutcase","loser","ugly","fat (cow|pig|bitch)","retard(ed)?","piece of shit","waste of space","scum","vile","(nobody|no one|no-one) (will|would) (ever )?want you","shut (up|your mouth)","fuck (you|off)","go to hell","hate you","liar","failure","embarrassment","rot in hell"]},
+{id:'control',name:'Control & monitoring',w:2,t:["where are you","who are you with","who were you with","answer (your|the) phone","answer me","pick (up|the phone up)( the phone| your phone)?\\b(?! time)","why aren't you answering","why are you ignoring","you're not allowed","you are not allowed","i won't let you","not letting you","you need my permission","send me a (photo|pic|picture)","(send|share) (me )?your location","i saw you","i'm watching","i've been watching","i checked your phone","your password","give me your (phone|password)","i forbid","do as you're told","you belong to me","you're mine","if you leave","if you go out","been following","followed you","tracking you","find my (iphone|friends)","you're not going"]},
+{id:'children',name:'Children & contact',w:2,t:["never see (the|your|my|our) (kids|children|son|daughter|baby|boy|girl)","won't let you see","not (seeing|see) (the|your|our) (kids|children)","keep the (kids|children)","take the (kids|children)","turn(ed)? the (kids|children) against","the (kids|children) (hate|don't want)","bad (mother|father|mum|mom|dad|parent)","unfit (mother|father|parent|mum|dad)","social services","custody","contact (time|visit|arrangement|order|centre)","handover","not bringing","won't bring","passport","move (away|abroad)","in front of the (kids|children)","use the (kids|children)","school pick ?up","child arrangements"]},
+{id:'money',name:'Money & finances',w:1,t:["my money","your money","pay me","won't pay","not paying","stop paying","maintenance","child support","cut you off","bank account","joint account","your card","credit card","stop the payments","empt(y|ied) the account","debts?","mortgage","the house is mine","sign (it|the house) over","allowance","not a penny","every penny"]},
+{id:'subst',name:'Alcohol & drugs',w:1,t:["drunk","wasted","hammered","plastered","pissed (up|again)","off (your|his|her|my) face","wine","vodka","whisk(e)?y","gin","beers?","pints?","stoned","weed","coke","cocaine","pills","hungover","hangover","drink driving","drinking"]},
+{id:'admit',name:'Admissions & apologies',w:2,t:["i'm sorry","i am sorry","i apologi[sz]e","i shouldn't have","i should not have","i lost (my temper|it|control)","i didn't mean (to|it)","won't happen again","i admit","(my|all my) fault","i was wrong","i was out of order","i hit you","i pushed you","i grabbed you","i went too far","forgive me"]},
+{id:'legal',name:'Court, police & legal',w:1,t:["court( order)?","solicitor","lawyer","barrister","cafcass","police","injunction","non[- ]molestation","restraining order","judge","mediation","breach(ed)?","prohibited steps","undertaking"]},
+{id:'prof',name:'Swearing',w:1,t:["fuck(ing|ed|er)?","shit(ty)?","piss off","bollocks","prick","twat","dickhead","arsehole","asshole","wanker"]},
+{id:'caps',name:'Shouting (all caps)',w:1,t:null}
+];
+for(const c of CATS) if(c.t) c.re=new RegExp("\\b(?:"+c.t.map(x=>x.replace(/'/g,"'?")).join('|')+")\\b",'gi');
+const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const norm=t=>t.replace(/[\u2018\u2019\u02bc]/g,"'");
+const isCaps=t=>{const l=t.replace(/[^A-Za-z]/g,'');return l.length>=12&&l.replace(/[^A-Z]/g,'').length/l.length>0.85};
+const RX={deleted:/^(this message was deleted|you deleted this message)\.?$/i,media:/<media omitted>|\b(image|video|audio|sticker|gif|document|contact card) omitted\b|<attached: /i,calls:/missed (voice|video|group voice|group video) call/i};
+
+/* ---------- parsing ---------- */
+const D="(\\d{1,4})[\\/.\\-](\\d{1,2})[\\/.\\-](\\d{1,4})",T="(\\d{1,2})[:.](\\d{2})(?:[:.](\\d{2}))?(?:\\s*([ap])\\.?\\s?m\\.?)?";
+const RI=new RegExp("^\\[("+D+",?\\s+"+T+")\\]\\s?([\\s\\S]*)$","i");
+const RA=new RegExp("^("+D+",?\\s+"+T+")\\s+-\\s+([\\s\\S]*)$","i");
+const SYS=/end-to-end encrypted|created (the )?group|changed (the )?(subject|group|this group)|security code (with .* )?changed|added you|joined using|disappearing messages|is a contact|changed their phone number|left$|were added|was added|removed you/i;
+async function parse(raw,order){
+  const text=raw.replace(/\r\n?/g,'\n').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/[\u202f\u00a0]/g,' ');
+  const lines=text.split('\n'),heads=[],NL=lines.length;let cur=null;
+  for(let li=0;li<NL;li++){
+    if(li%20000===0){P.set(li/NL*0.7,`${fmtN(li)} of ${fmtN(NL)} lines`);await P.tick()}
+    const ln=lines[li];
+    const m=RI.exec(ln)||RA.exec(ln);
+    if(m){cur={stamp:m[1],p:[m[2],m[3],m[4]],h:+m[5],mi:+m[6],s:m[7]?+m[7]:0,ap:m[8],rest:m[9]};heads.push(cur)}
+    else if(cur) cur.rest+='\n'+ln;
+  }
+  if(!heads.length) throw new Error("No WhatsApp messages found in this file. Choose the .zip that WhatsApp exported, or the .txt inside it (usually _chat.txt or \u201cWhatsApp Chat with \u2026\u201d).");
+  let ord=order;
+  if(ord==='auto'){ord='DMY';
+    if(heads.some(h=>h.p[0].length===4)) ord='YMD';
+    else if(heads.some(h=>+h.p[0]>12)) ord='DMY';
+    else if(heads.some(h=>+h.p[1]>12)) ord='MDY';
+  }
+  const out=[],NH=heads.length;
+  for(let hi=0;hi<NH;hi++){
+    if(hi%20000===0){P.set(0.7+hi/NH*0.3,`${fmtN(hi)} of ${fmtN(NH)} messages`);await P.tick()}
+    const h=heads[hi];
+    let [a,b,c]=h.p.map(Number),d,mo,y;
+    if(ord==='YMD'){y=a;mo=b;d=c}else if(ord==='MDY'){mo=a;d=b;y=c}else{d=a;mo=b;y=c}
+    if(y<100)y+=2000;
+    let hr=h.h;if(h.ap){const p=h.ap.toLowerCase()==='p';if(hr===12)hr=p?12:0;else if(p)hr+=12}
+    const dt=new Date(y,mo-1,d,hr,h.mi,h.s);
+    const rest=h.rest.replace(/\s+$/,'');
+    const sm=/^([^:\n]{1,80}?): ([\s\S]*)$/.exec(rest)||/^([^:\n]{1,80}?):$/.exec(rest);
+    let who='',body=rest,sys=true;
+    if(sm&&!SYS.test(sm[2]||'')){who=sm[1].trim();body=sm[2]||'';sys=false}
+    out.push({i:out.length,d:dt,ts:+dt,stamp:h.stamp,who,text:body,sys});
+  }
+  return {msgs:out,ord};
+}
+
+/* ---------- fingerprints (streaming SHA-256, so big zips never sit in memory) ---------- */
+const K256=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256Stream(){
+  const H=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),W=new Uint32Array(64),tail=new Uint8Array(64);let tl=0,len=0;
+  const block=(b,o)=>{
+    for(let i=0;i<16;i++){const j=o+i*4;W[i]=b[j]<<24|b[j+1]<<16|b[j+2]<<8|b[j+3]}
+    for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=W[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^(x>>>3))+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^(y>>>10))}
+    let a=H[0],b1=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){const t1=(h+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+K256[i]+W[i])|0,t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&b1)^(a&c)^(b1&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b1;b1=a;a=(t1+t2)|0}
+    H[0]+=a;H[1]+=b1;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h};
+  const upd=u=>{let i=0;if(tl){const n=Math.min(64-tl,u.length);tail.set(u.subarray(0,n),tl);tl+=n;i=n;if(tl<64)return;block(tail,0);tl=0}
+    for(;i+64<=u.length;i+=64)block(u,i);if(i<u.length){tail.set(u.subarray(i),0);tl=u.length-i}};
+  return{update(u){len+=u.length;upd(u)},hex(){const bits=len*8,pl=(tl<56?64:128)-tl,pad=new Uint8Array(pl),dv=new DataView(pad.buffer);pad[0]=0x80;dv.setUint32(pl-8,Math.floor(bits/4294967296));dv.setUint32(pl-4,bits>>>0);upd(pad);return [...H].map(x=>x.toString(16).padStart(8,'0')).join('')}};
+}
+const rd=async(blob,a,b)=>new Uint8Array(await blob.slice(a,b).arrayBuffer());
+async function hashBlob(blob){
+  const h=sha256Stream(),CH=8*1048576,N=blob.size;
+  for(let o=0;o<N;o+=CH){h.update(await rd(blob,o,Math.min(N,o+CH)));P.set(Math.min(N,o+CH)/N,`${fmtMB(Math.min(N,o+CH))} of ${fmtMB(N)}`);await P.tick()}
+  return h.hex();
+}
+async function hashBytes(u){
+  try{const d=await crypto.subtle.digest('SHA-256',u);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+  catch(e){const h=sha256Stream();for(let o=0;o<u.length;o+=4194304){h.update(u.subarray(o,o+4194304));await P.tick()}return h.hex()}
+}
+function decodeText(u){
+  if(u[0]===0xff&&u[1]===0xfe)return new TextDecoder('utf-16le').decode(u);
+  if(u[0]===0xfe&&u[1]===0xff)return new TextDecoder('utf-16be').decode(u);
+  return new TextDecoder('utf-8').decode(u);
+}
+
+/* ---------- zip (reads only the parts it needs, so media-heavy zips are fine) ---------- */
+const BAD_ZIP="This zip looks damaged or incomplete. Try exporting the chat again, or unzip it and choose the .txt inside.";
+async function unzipBlob(blob){
+  const size=blob.size,tn=Math.min(size,65557),tail=await rd(blob,size-tn,size),tv=new DataView(tail.buffer);let e=-1;
+  for(let i=tail.length-22;i>=0;i--) if(tv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0) throw new Error(BAD_ZIP);
+  let n=tv.getUint16(e+10,true),cdSize=tv.getUint32(e+12,true),cdOff=tv.getUint32(e+16,true);
+  if((n===0xffff||cdSize===0xffffffff||cdOff===0xffffffff)&&e>=20&&tv.getUint32(e-20,true)===0x07064b50){
+    const z=Number(tv.getBigUint64(e-12,true)),zz=await rd(blob,z,z+56),zv=new DataView(zz.buffer);
+    if(zv.getUint32(0,true)===0x06064b50){n=Number(zv.getBigUint64(32,true));cdSize=Number(zv.getBigUint64(40,true));cdOff=Number(zv.getBigUint64(48,true))}
+  }
+  if(cdOff+cdSize>size) throw new Error(BAD_ZIP);
+  const cd=await rd(blob,cdOff,cdOff+cdSize),dv=new DataView(cd.buffer),td=new TextDecoder(),ents=[];let off=0;
+  for(let k=0;k<n&&off+46<=cd.length;k++){
+    if(dv.getUint32(off,true)!==0x02014b50)break;
+    const nl=dv.getUint16(off+28,true),xl=dv.getUint16(off+30,true),cl=dv.getUint16(off+32,true);
+    let csize=dv.getUint32(off+20,true),usize=dv.getUint32(off+24,true),lho=dv.getUint32(off+42,true),x=off+46+nl;const xe=x+xl;
+    while(x+4<=xe){const id=dv.getUint16(x,true),sz=dv.getUint16(x+2,true);
+      if(id===1){let q=x+4;if(usize===0xffffffff){usize=Number(dv.getBigUint64(q,true));q+=8}if(csize===0xffffffff){csize=Number(dv.getBigUint64(q,true));q+=8}if(lho===0xffffffff)lho=Number(dv.getBigUint64(q,true))}
+      x+=4+sz}
+    ents.push({method:dv.getUint16(off+10,true),csize,usize,lho,name:td.decode(cd.subarray(off+46,off+46+nl))});
+    off+=46+nl+xl+cl;
+  }
+  const files=ents.filter(x=>!/\/$/.test(x.name)&&!/__MACOSX|(^|\/)\._/.test(x.name));
+  const txt=files.filter(x=>/\.txt$/i.test(x.name));
+  if(!txt.length) throw new Error("There's no chat text file in this zip. Make sure it's the zip WhatsApp's Export Chat made.");
+  const base=x=>x.name.split('/').pop();
+  const pk=txt.find(x=>/^_chat\.txt$/i.test(base(x)))||txt.find(x=>/^whatsapp/i.test(base(x)))||txt.slice().sort((a,b)=>b.usize-a.usize)[0];
+  const lh=await rd(blob,pk.lho,pk.lho+30),lv=new DataView(lh.buffer);
+  if(lh.length<30||lv.getUint32(0,true)!==0x04034b50) throw new Error(BAD_ZIP);
+  const start=pk.lho+30+lv.getUint16(26,true)+lv.getUint16(28,true),part=blob.slice(start,start+pk.csize);
+  let bytes;
+  if(pk.method===0){bytes=new Uint8Array(await part.arrayBuffer());P.set(1)}
+  else if(pk.method===8){
+    if(typeof DecompressionStream==='undefined') throw new Error("This browser can't open zip files. Unzip it first and choose the .txt inside.");
+    const tot=pk.csize||1;let got=0;
+    const count=new TransformStream({transform(ch,c){got+=ch.byteLength;P.set(got/tot,`${fmtMB(got)} of ${fmtMB(tot)} compressed`);c.enqueue(ch)}});
+    try{bytes=new Uint8Array(await new Response(part.stream().pipeThrough(count).pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}catch(e){throw new Error(BAD_ZIP)}
+  } else throw new Error("This zip uses a compression type the app can't read. Unzip it first and choose the .txt inside.");
+  return {bytes,inner:base(pk),media:files.length-1};
+}
+
+/* ---------- state ---------- */
+const S={name:'',hash:'',inner:'',raw:'',msgs:[],people:[],focus:'*',cats:new Set(),log:new Map(),view:'flags',ord:'DMY',buf:null,sample:false};
+const COLS=['var(--p0)','var(--p1)','var(--p2)','var(--p3)'];
+const col=w=>COLS[Math.min(S.people.indexOf(w),3)]||COLS[3];
+const fmtD=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const fmtT=(d,s)=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:s?'2-digit':undefined});
+const hasSec=()=>S.msgs.some(m=>m.d.getSeconds());
+const inFocus=m=>!m.sys&&(S.focus==='*'||m.who===S.focus);
+const LK=()=>'wa-evidence:'+S.hash;
+function saveLog(){try{localStorage.setItem(LK(),JSON.stringify([...S.log]))}catch(e){}}
+function loadLog(){S.log=new Map();try{const v=JSON.parse(localStorage.getItem(LK())||'[]');for(const [i,n] of v) if(S.msgs[i]) S.log.set(i,n)}catch(e){}}
+
+async function analyse(){
+  const cnt={},N=S.msgs.length;
+  for(let k=0;k<N;k++){
+    if(k%4000===0){P.set(k/N,`${fmtN(k)} of ${fmtN(N)} messages`);await P.tick()}
+    const m=S.msgs[k];
+    m.f=[];m.score=0;if(m.sys)continue;
+    cnt[m.who]=(cnt[m.who]||0)+1;
+    const n=norm(m.text);
+    for(const c of CATS){ if(c.re){c.re.lastIndex=0;if(c.re.test(n)){m.f.push(c.id);m.score+=c.w}} }
+    if(isCaps(m.text)){m.f.push('caps');m.score+=1}
+    m.late=m.d.getHours()<5;
+    m.del=RX.deleted.test(m.text.trim());m.media=RX.media.test(m.text);m.call=RX.calls.test(m.text);
+  }
+  S.people=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);S.cnt=cnt;
+}
+
+function hl(text,extra){
+  const n=norm(text),rs=[],res=[];
+  if(extra) res.push(extra); else for(const c of CATS) if(c.re) res.push(c.re);
+  for(const re of res){re.lastIndex=0;let x;while((x=re.exec(n))){if(!x[0].length){re.lastIndex++;continue}rs.push([x.index,x.index+x[0].length])}}
+  if(!rs.length) return esc(text);
+  rs.sort((a,b)=>a[0]-b[0]);const mg=[rs[0].slice()];
+  for(const r of rs.slice(1)){const l=mg[mg.length-1];if(r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else mg.push(r.slice())}
+  let o='',p=0;for(const [a,b] of mg){o+=esc(text.slice(p,a))+'<mark>'+esc(text.slice(a,b))+'</mark>';p=b}
+  return o+esc(text.slice(p));
+}
+function card(m,opt={}){
+  const tags=(m.f||[]).map(id=>`<span class="tag ${CAT[id].w<2?'w1':''}">${esc(CAT[id].name)}</span>`).join('');
+  const inLog=S.log.has(m.i);
+  return `<article class="msg ${opt.tgt?'tgt':''}" data-i="${m.i}">
+  <div class="meta"><span>${esc(fmtD(m.d))} · ${esc(fmtT(m.d,hasSec()))}</span>${m.sys?'<span>System notice</span>':`<span class="who"><i class="dot" style="background:${col(m.who)}"></i><b>${esc(m.who)}</b></span>`}${opt.noTags?'':tags}</div>
+  <p class="txt ${m.sys?'sys':''}">${opt.plain?esc(m.text):hl(m.text,opt.re)}</p>
+  ${m.sys?'':`<div class="acts">${opt.noCtx?'':`<button class="sm" data-ctx="${m.i}">See context</button>`}<button class="sm ${inLog?'on':''}" data-log="${m.i}">${inLog?'In evidence log ✓':'Add to evidence log'}</button></div>`}
+</article>`;
+}
+function paged(el,items,render,size=120){
+  let shown=0;const more=()=>{const chunk=items.slice(shown,shown+size).map(render).join('');shown+=size;
+    el.querySelector('.more')?.remove();el.insertAdjacentHTML('beforeend',chunk+(shown<items.length?`<div class="more row" style="margin-top:14px"><button>Show ${Math.min(size,items.length-shown)} more of ${items.length-shown}</button></div>`:''));
+    el.querySelector('.more button')?.addEventListener('click',more)};
+  el.innerHTML='';if(!items.length){el.innerHTML='<div class="empty">Nothing matches.</div>';return}more();
+}
+
+/* ---------- render ---------- */
+function renderTop(){
+  const ms=S.msgs.filter(m=>!m.sys),a=ms[0]?.d,b=ms[ms.length-1]?.d;
+  $('#srcbar').innerHTML=`<span>${S.sample?'<b>Fictional sample conversation</b>':'Loaded <b>'+esc(S.name)+'</b>'+(S.kind==='zip'?' → read <b>'+esc(S.inner)+'</b>'+(S.media?' (skipped '+fmtN(S.media)+' media file'+(S.media>1?'s':'')+')':''):'')}</span><button class="sm" id="change">Load a different file</button><span>Dates read as ${S.ord==='DMY'?'day/month/year':S.ord==='MDY'?'month/day/year':'year/month/day'}.</span>`;
+  $('#change').onclick=()=>{$('#tray').classList.remove('hide');$('#tray').scrollIntoView({behavior:'smooth'})};
+  $('#strip').innerHTML=`<div><div class="k">Messages</div><div class="v">${ms.length.toLocaleString('en-GB')}</div></div>
+  <div><div class="k">Period covered</div><div class="v" style="font-size:17px">${a?esc(fmtD(a))+' –<br>'+esc(fmtD(b)):'—'}</div></div>
+  <div><div class="k">Participants</div><div style="margin-top:4px">${S.people.map(p=>`<span class="who"><i class="dot" style="background:${col(p)}"></i>${esc(p)} <span class="note">${S.cnt[p].toLocaleString('en-GB')}</span></span>`).join('<br>')}</div></div>
+  <div><div class="k">Chat text fingerprint (SHA-256)</div><div class="hash">${esc(S.hash)}</div><div class="note" style="font-size:13px;margin-top:4px">Same whether you load the zip or the .txt inside it.${S.kind==='zip'?' Zip file: <span class="hash">'+esc(S.fileHash)+'</span>':''}</div></div>`;
+  $('#focus').innerHTML=['*',...S.people].map(p=>`<button class="chip ${S.focus===p?'on':''}" data-f="${esc(p)}">${p==='*'?'Everyone':esc(p)}</button>`).join('');
+  $('#qWho').innerHTML='<option value="*">Anyone</option>'+S.people.map(p=>`<option>${esc(p)}</option>`).join('');
+  $('#qWho').value=S.focus;
+}
+function renderFlags(){
+  const pool=S.msgs.filter(m=>inFocus(m)&&m.f.length);
+  const by={};for(const m of pool)for(const f of m.f)by[f]=(by[f]||0)+1;
+  $('#cats').innerHTML=`<button class="chip ${S.cats.size?'':'on'}" data-cat="*">All <span class="n">${pool.length}</span></button>`+CATS.filter(c=>by[c.id]).map(c=>`<button class="chip ${S.cats.has(c.id)?'on':''}" data-cat="${c.id}">${esc(c.name)} <span class="n">${by[c.id]}</span></button>`).join('');
+  let list=S.cats.size?pool.filter(m=>m.f.some(f=>S.cats.has(f))):pool.slice();
+  const s=$('#sort').value;
+  if(s==='desc')list.reverse();else if(s==='sev')list.sort((a,b)=>b.score-a.score||a.ts-b.ts);
+  $('#nFlags').textContent=pool.length;$('#flagCount').textContent=list.length+' messages';
+  paged($('#flagList'),list,m=>card(m));
+}
+function bursts(min){
+  const out=[];let run=[];const ms=S.msgs.filter(m=>!m.sys);
+  const flush=()=>{if(run.length>=min&&(S.focus==='*'||run[0].who===S.focus))out.push(run);run=[]};
+  for(const m of ms){if(run.length&&m.who!==run[0].who)flush();run.push(m)}flush();
+  return out.sort((a,b)=>b.length-a.length);
+}
+function dur(ms){const m=Math.round(ms/60000);return m<60?m+' min':m<1440?(m/60).toFixed(1)+' hrs':(m/1440).toFixed(1)+' days'}
+function renderPatterns(){
+  const ppl=S.focus==='*'?S.people.slice(0,4):[S.focus],ms=S.msgs.filter(m=>!m.sys);
+  const months={};for(const m of ms){const k=m.d.getFullYear()+'-'+String(m.d.getMonth()+1).padStart(2,'0');(months[k]??={})[m.who]=(months[k][m.who]||0)+1}
+  const keys=Object.keys(months).sort();let mx=1;for(const k of keys)for(const p of ppl)mx=Math.max(mx,months[k][p]||0);
+  const mLabel=k=>new Date(+k.slice(0,4),+k.slice(5)-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+  const hours={};for(const p of ppl)hours[p]=Array(24).fill(0);for(const m of ms)if(hours[m.who])hours[m.who][m.d.getHours()]++;
+  const stat=(fn)=>ppl.map(p=>`<tr><td><span class="who"><i class="dot" style="background:${col(p)}"></i>${esc(p)}</span></td><td class="num">${ms.filter(m=>m.who===p&&fn(m)).length.toLocaleString('en-GB')}</td></tr>`).join('');
+  const minB=+($('#burstMin')?.value||8),bs=bursts(minB);
+  $('#v-patterns').innerHTML=`
+  <div class="grid2">
+   <div class="card"><h2>Late-night messages</h2><p class="note">Sent between midnight and 05:00.</p><table>${stat(m=>m.late)}</table><div class="row" style="margin-top:10px"><button class="sm" data-jump="late">Show these messages</button></div></div>
+   <div class="card"><h2>Deleted, shouting and missed calls</h2><table><thead><tr><th>Sender</th><th class="num">Deleted</th><th class="num">All caps</th><th class="num">Missed calls</th></tr></thead>${ppl.map(p=>{const q=ms.filter(m=>m.who===p);return `<tr><td><span class="who"><i class="dot" style="background:${col(p)}"></i>${esc(p)}</span></td><td class="num">${q.filter(m=>m.del).length}</td><td class="num">${q.filter(m=>m.f.includes('caps')).length}</td><td class="num">${q.filter(m=>m.call).length}</td></tr>`}).join('')}</table>
+   <div class="row" style="margin-top:10px"><button class="sm" data-jump="deleted">Deleted</button><button class="sm" data-jump="caps">All caps</button><button class="sm" data-jump="calls">Missed calls</button></div></div>
+  </div>
+  <div class="card"><h2>Floods of unanswered messages</h2><p class="note">Runs where one person sent many messages in a row with no reply. Repeated bombardment can support a harassment argument.</p>
+   <div class="row note"><label for="burstMin">At least</label><input id="burstMin" type="number" min="3" max="200" value="${minB}" style="width:90px"><span>messages in a row · ${bs.length} found</span></div>
+   ${bs.length?`<div class="scroll"><table><thead><tr><th>Started</th><th>Sender</th><th class="num">Messages</th><th class="num">Over</th><th></th></tr></thead>${bs.slice(0,60).map(r=>`<tr><td>${esc(fmtD(r[0].d))} ${esc(fmtT(r[0].d))}</td><td>${esc(r[0].who)}</td><td class="num">${r.length}</td><td class="num">${dur(r[r.length-1].ts-r[0].ts)}</td><td><button class="sm" data-ctx="${r[0].i}" data-span="${r.length}">Read</button></td></tr>`).join('')}</table></div>`:'<div class="empty">No runs that long.</div>'}
+  </div>
+  <div class="card"><h2>Time of day</h2><p class="note">When each person sends messages, by hour.</p>${ppl.map(p=>{const h=hours[p],x=Math.max(1,...h);return `<h3><span class="who"><i class="dot" style="background:${col(p)}"></i>${esc(p)}</span></h3><div class="hours">${h.map((v,i)=>`<i title="${i}:00 · ${v}" style="height:${v/x*100}%;background:${col(p)};opacity:${i<5?1:.55}"></i>`).join('')}</div><div class="hl">${h.map((_,i)=>`<span>${i}</span>`).join('')}</div>`}).join('')}</div>
+  <div class="card"><h2>Messages per month</h2><p class="note">Spikes often line up with key events (separation, hearings, handovers).</p><div class="bars">${keys.map(k=>`<div class="br"><span>${esc(mLabel(k))}</span><span class="t">${ppl.map(p=>`<i style="width:${(months[k][p]||0)/mx*100}%;background:${col(p)}"></i>`).join('')}</span><span class="c">${ppl.reduce((s,p)=>s+(months[k][p]||0),0)}</span></div>`).join('')}</div></div>`;
+  $('#burstMin').onchange=renderPatterns;
+}
+function renderSearch(){
+  const q=$('#q').value.trim(),who=$('#qWho').value,sp=$('#qSpecial').value,f=$('#qFrom').value,t=$('#qTo').value;
+  let re=null;
+  if(q){try{re=$('#qRe').checked?new RegExp(q,'gi'):new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"'?"),'gi')}catch(e){$('#qCount').textContent='That pattern is not valid.';$('#qList').innerHTML='';return}}
+  const a=f?+new Date(f+'T00:00:00'):-Infinity,b=t?+new Date(t+'T23:59:59'):Infinity;
+  if(!q&&!sp&&!f&&!t&&who==='*'){$('#qCount').textContent='Type a word, or pick a filter.';$('#qList').innerHTML='';return}
+  const list=S.msgs.filter(m=>{if(m.sys)return false;if(who!=='*'&&m.who!==who)return false;if(m.ts<a||m.ts>b)return false;
+    if(sp==='late'&&!m.late||sp==='deleted'&&!m.del||sp==='caps'&&!m.f.includes('caps')||sp==='media'&&!m.media||sp==='calls'&&!m.call)return false;
+    if(re){re.lastIndex=0;return re.test(norm(m.text))}return true});
+  $('#qCount').textContent=list.length.toLocaleString('en-GB')+' messages';
+  paged($('#qList'),list,m=>card(m,{re:re||undefined,plain:!re}));
+}
+function renderLog(){
+  const items=[...S.log.keys()].sort((a,b)=>a-b).map(i=>S.msgs[i]);
+  $('#nLog').textContent=items.length||'';
+  if(!items.length){$('#logList').innerHTML='<div class="empty">Nothing logged yet. Use “Add to evidence log” on any message.</div>';return}
+  $('#logList').innerHTML=items.map((m,k)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="ref">Item E${k+1}</span><button class="sm" data-log="${m.i}">Remove</button></div>${card(m,{noTags:false}).replace(/<div class="acts">[\s\S]*?<\/div>/,`<div class="acts"><button class="sm" data-ctx="${m.i}">See context</button></div>`)}<label class="note" for="n${m.i}">Your note (what happened, why it matters)</label><textarea id="n${m.i}" data-note="${m.i}">${esc(S.log.get(m.i)||'')}</textarea></div>`).join('');
+}
+function render(){
+  renderTop();renderFlags();
+  if(S.view==='patterns')renderPatterns();if(S.view==='search')renderSearch();renderLog();
+}
+function show(v){S.view=v;$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));
+  if(v==='patterns')renderPatterns();if(v==='search')renderSearch();if(v==='log')renderLog();}
+
+/* ---------- context dialog ---------- */
+const C={i:0,lo:0,hi:0,span:1};
+function openCtx(i,span=1){C.i=i;C.span=span;C.lo=Math.max(0,i-8);C.hi=Math.min(S.msgs.length-1,i+span-1+8);drawCtx();const d=$('#ctx');if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}
+  setTimeout(()=>$('#ctxList .tgt')?.scrollIntoView({block:'center'}),30)}
+function drawCtx(){const m=S.msgs[C.i];$('#ctxTitle').textContent='Around '+fmtD(m.d)+' '+fmtT(m.d);
+  $('#ctxList').innerHTML=S.msgs.slice(C.lo,C.hi+1).map(x=>card(x,{tgt:x.i>=C.i&&x.i<C.i+C.span,noCtx:true})).join('');
+  $('#ctxUp').disabled=C.lo===0;$('#ctxDown').disabled=C.hi>=S.msgs.length-1}
+$('#ctxUp').onclick=()=>{C.lo=Math.max(0,C.lo-15);drawCtx()};
+$('#ctxDown').onclick=()=>{C.hi=Math.min(S.msgs.length-1,C.hi+15);drawCtx()};
+$('#ctxClose').onclick=()=>{const d=$('#ctx');try{d.close()}catch(e){d.removeAttribute('open')}};
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ctx){openCtx(+b.dataset.ctx,+(b.dataset.span||1));return}
+  if(b.dataset.log){const i=+b.dataset.log;if(S.log.has(i)){S.log.delete(i);toast('Removed from evidence log')}else{S.log.set(i,'');toast('Added to evidence log')}saveLog();
+    $$(`button[data-log="${i}"]`).forEach(x=>{if(x.textContent==='Remove')return;const on=S.log.has(i);x.classList.toggle('on',on);x.textContent=on?'In evidence log ✓':'Add to evidence log'});
+    $('#nLog').textContent=S.log.size||'';if(S.view==='log')renderLog();return}
+  if(b.dataset.f!==undefined&&b.closest('#focus')){S.focus=b.dataset.f;S.cats.clear();render();return}
+  if(b.dataset.cat){const c=b.dataset.cat;if(c==='*')S.cats.clear();else S.cats.has(c)?S.cats.delete(c):S.cats.add(c);renderFlags();return}
+  if(b.dataset.v&&b.closest('#tabs')){show(b.dataset.v);return}
+  if(b.dataset.jump){$('#qSpecial').value=b.dataset.jump;$('#q').value='';$('#qWho').value=S.focus;show('search');return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.note){S.log.set(+t.dataset.note,t.value);saveLog()}});
+$('#sort').onchange=renderFlags;
+let qT;['q','qWho','qFrom','qTo','qSpecial','qRe'].forEach(id=>$('#'+id).addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(renderSearch,200)}));
+$('#clearLog').onclick=()=>{if(!S.log.size)return;const b=$('#clearLog');if(b.dataset.arm){S.log.clear();saveLog();renderLog();$$('button[data-log]').forEach(x=>{x.classList.remove('on');x.textContent='Add to evidence log'});b.textContent='Clear evidence log';delete b.dataset.arm;toast('Evidence log cleared')}else{b.dataset.arm=1;b.textContent='Tap again to confirm';setTimeout(()=>{delete b.dataset.arm;b.textContent='Clear evidence log'},4000)}};
+
+/* ---------- loading ---------- */
+function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();
+  r.onprogress=e=>{if(e.lengthComputable)P.set(e.loaded/e.total,`${fmtMB(e.loaded)} of ${fmtMB(e.total)}`)};
+  r.onload=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('Could not read the file.'));r.readAsArrayBuffer(f)})}
+const fail=err=>{P.end();if(err&&err.message==='cancelled'){toast('Stopped');return}$('#err').textContent=(err&&err.message)||String(err);$('#err').classList.remove('hide');$('#tray').classList.remove('hide')};
+const snap=()=>({msgs:S.msgs,ord:S.ord,log:S.log,raw:S.raw,name:S.name,hash:S.hash,fileHash:S.fileHash,inner:S.inner,media:S.media,kind:S.kind,sample:S.sample,focus:S.focus});
+async function loadSource(file,name,sample=false){
+  if(P.on)return;const prev=snap();
+  $('#err').classList.add('hide');
+  let zip=false;
+  try{const h=await rd(file,0,4);zip=h[0]===0x50&&h[1]===0x4b&&(h[2]===3||h[2]===5)}catch(e){}
+  P.start(zip?['hash','unzip','parse','scan','ui']:['read','hash','parse','scan','ui'],`${name} · ${zip?'zip':'text'} file · ${fmtMB(file.size)}`,zip?{hash:25}:{hash:4});
+  try{
+    if(!file.size) throw new Error("This file is empty.");
+    let bytes,inner='',media=0,fileHash;
+    if(zip){
+      P.stage('hash','Fingerprinting the zip file…');fileHash=await hashBlob(file);
+      P.stage('unzip','Finding the chat inside the zip…');const z=await unzipBlob(file);bytes=z.bytes;inner=z.inner;media=z.media;
+    }else{
+      P.stage('read');bytes=new Uint8Array(await readFile(file));await P.tick();P.stage('hash','Fingerprinting the chat text…');
+    }
+    const hash=await hashBytes(bytes);if(!zip)fileHash=hash;
+    P.set(1,'Decoding text…');await P.tick();
+    const raw=decodeText(bytes);bytes=null;
+    Object.assign(S,{name,hash,fileHash,inner,media,kind:zip?'zip':'txt',raw,sample});
+    await build(prev);
+  }catch(err){restore(prev,err)}
+}
+function restore(prev,err){
+  const had=prev.msgs.length>0;
+  if(had&&err&&err.message==='cancelled'){Object.assign(S,prev);S.cats.clear();render();show(S.view);P.end();toast('Stopped. Your previous chat is still loaded.');return}
+  fail(err);
+}
+async function build(prev){
+  if(!prev){if(P.on)return;prev=snap();P.start(['parse','scan','ui'],'Re-reading dates')}
+  try{
+    P.stage('parse');const r=await parse(S.raw,$('#order').value);
+    S.msgs=r.msgs;S.ord=r.ord;S.focus='*';S.cats.clear();
+    P.stage('scan');await analyse();
+    P.stage('ui','Building the flagged list…');await P.tick();
+    loadLog();$('#app').classList.remove('hide');$('#tray').classList.add('hide');$('#howto').open=false;render();show('flags');
+    await P.finish();
+    toast(fmtN(S.msgs.filter(m=>!m.sys).length)+' messages loaded');
+    $('#app').scrollIntoView({behavior:'smooth'});
+  }catch(err){restore(prev,err)}
+}
+$('#order').onchange=()=>{if(S.raw)build(null)};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;loadSource(f,f.name);e.target.value=''};
+const tray=$('#tray');
+['dragenter','dragover'].forEach(t=>tray.addEventListener(t,e=>{e.preventDefault();tray.classList.add('drag')}));
+['dragleave','drop'].forEach(t=>tray.addEventListener(t,e=>{e.preventDefault();tray.classList.remove('drag')}));
+tray.addEventListener('drop',e=>{const fs=[...e.dataTransfer.files],f=fs.find(x=>/\.zip$/i.test(x.name))||fs.find(x=>/\.txt$/i.test(x.name))||fs[0];if(f)loadSource(f,f.name)});
+$('#sample').onclick=()=>{
+  const L=[],pad=n=>String(n).padStart(2,'0');let d=new Date(2025,2,3,9,12);
+  const add=(who,t,mins=7)=>{d=new Date(+d+mins*60000);L.push(`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} - ${who}: ${t}`)};
+  L.push('03/03/2025, 09:00 - Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.');
+  const J='Jordan',K='Casey';
+  add(J,'Can you confirm pick up time for Saturday?');add(K,'10am at the usual place');add(J,'Fine.');
+  add(K,'Also the school trip money is due friday',300);add(J,'I already paid it.');
+  d=new Date(2025,3,11,23,40);add(K,'Where are you? Who are you with?');add(J,'At home. Kids are asleep.',4);
+  add(K,"you're a pathetic liar",2);add(K,'I KNOW YOU ARE NOT AT HOME DONT LIE TO ME',1);
+  for(let k=0;k<11;k++)add(K,['Answer me','Pick up','Why are you ignoring me','Answer your phone','I saw your car outside his place',"You'll regret this",'Missed voice call','Hello??','<Media omitted>','This message was deleted','You think you can just ignore me'][k],k<3?3:9);
+  add(J,'Please stop messaging me at this time. I will reply in the morning.',40);
+  add(K,"I'm sorry about last night. I lost my temper. It won't happen again",560);add(J,'Okay. Let\u2019s keep messages to arrangements for the kids please.',30);
+  d=new Date(2025,5,2,18,5);add(K,"If you go to court you will never see the kids again");add(J,'My solicitor will be in touch about contact.',12);
+  add(K,"Good luck paying for that. I'm not paying maintenance and I'm emptying the joint account",3);add(K,'had a few wines, whatever',60);
+  d=new Date(2025,7,19,8,30);add(J,'Handover is at 5 at the leisure centre as agreed in mediation.');add(K,'Not bringing them. They don\u2019t want to see you.',90);
+  add(J,'That is a breach of the arrangement. I will be there at 5.',5);add(K,'Do what you want, useless',2);
+  loadSource(new Blob([L.join('\n')],{type:'text/plain'}),'Fictional sample',true);
+};
+
+/* ---------- export ---------- */
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+if(isIOS)$('#iosNote').hidden=false;
+if(isIOS&&!standalone)$('#install').hidden=false;
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+async function saveFile(name,data,type){
+  let file=null;try{file=new File([data],name,{type})}catch(e){}
+  if(file&&navigator.canShare&&navigator.share){try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{const u=URL.createObjectURL(file||new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);toast('Downloading '+name)}catch(e){toast('Saving is blocked here. Use Copy as text instead.')}
+}
+const logItems=()=>[...S.log.keys()].sort((a,b)=>a-b).map((i,k)=>({ref:'E'+(k+1),m:S.msgs[i],note:S.log.get(i)||''}));
+const stampStr=m=>fmtD(m.d)+' '+fmtT(m.d,hasSec());
+const ctxOf=i=>S.msgs.slice(Math.max(0,i-3),i+4);
+function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  return '\ufeff'+[['Ref','Date','Time','Timestamp as exported','Sender','Message','Flags','Note'].map(q).join(','),...logItems().map(({ref,m,note})=>[ref,m.d.toLocaleDateString('en-GB'),fmtT(m.d,hasSec()),m.stamp,m.who,m.text,m.f.map(f=>CAT[f].name).join('; '),note].map(q).join(','))].join('\r\n')}
+function report(){
+  const it=logItems(),ms=S.msgs.filter(m=>!m.sys),wc=$('#withCtx').checked,now=new Date();
+  const row=(m,tgt)=>`<tr class="${tgt?'t':''}"><td class="d">${esc(stampStr(m))}</td><td>${esc(m.sys?'(system)':m.who)}</td><td class="m">${esc(m.text)}</td></tr>`;
+  return `<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WhatsApp evidence extract</title><style>
+body{font:11pt/1.45 Georgia,serif;color:#111;max-width:820px;margin:32px auto;padding:0 20px}h1{font:700 20pt/1.1 Arial,sans-serif;margin:0 0 8px}h2{font:700 13pt Arial,sans-serif;margin:28px 0 6px;border-top:2px solid #111;padding-top:10px}
+.meta td{padding:3px 10px 3px 0;vertical-align:top}.mono{font:9pt ui-monospace,Menlo,monospace;word-break:break-all}table{border-collapse:collapse;width:100%}
+.x td{border-bottom:1px solid #ccc;padding:6px 8px 6px 0;vertical-align:top}.x .d{white-space:nowrap;width:1%;font:9.5pt Arial,sans-serif}.x .m{white-space:pre-wrap}.x tr.t td{background:#fdecee;font-weight:bold}
+.note{border-left:3px solid #c8102e;padding:6px 10px;margin:8px 0;background:#f6f6f6;white-space:pre-wrap}.fl{font:9pt Arial,sans-serif;color:#555}.small{font:9pt Arial,sans-serif;color:#555}
+@media print{body{margin:0}h2{break-after:avoid}.item{break-inside:avoid}}</style></head><body>
+<h1>WhatsApp messages: evidence extract</h1>
+<table class="meta"><tr><td>Prepared</td><td>${esc(now.toLocaleString('en-GB'))}</td></tr>
+<tr><td>Source file</td><td>${esc(S.sample?'Fictional sample':S.name)}${S.kind==='zip'?' (chat text read from '+esc(S.inner)+' inside the zip)':''}</td></tr>
+<tr><td>SHA-256 of chat text</td><td class="mono">${esc(S.hash)}</td></tr>
+${S.kind==='zip'?`<tr><td>SHA-256 of zip file</td><td class="mono">${esc(S.fileHash)}</td></tr>`:''}
+<tr><td>Chat covers</td><td>${ms.length?esc(fmtD(ms[0].d))+' to '+esc(fmtD(ms[ms.length-1].d)):''}, ${ms.length.toLocaleString('en-GB')} messages</td></tr>
+<tr><td>Participants</td><td>${S.people.map(p=>esc(p)+' ('+S.cnt[p]+')').join(', ')}</td></tr>
+<tr><td>Items</td><td>${it.length}</td></tr></table>
+<p class="small">Messages are reproduced verbatim from the chat text identified above (the chat-text fingerprint matches the .txt file whether it was loaded on its own or from inside the WhatsApp zip); timestamps are as recorded in that file (device local time). Flags are automated keyword matches, shown only as an index; they are not findings. ${wc?'Each item shows up to three messages either side; the logged message is in bold.':''}</p>
+${it.map(({ref,m,note})=>`<div class="item"><h2>${ref} · ${esc(stampStr(m))} · ${esc(m.who)}</h2>${m.f.length?`<div class="fl">Flags: ${esc(m.f.map(f=>CAT[f].name).join(', '))}</div>`:''}
+<table class="x">${(wc?ctxOf(m.i):[m]).map(x=>row(x,x.i===m.i)).join('')}</table>${note?`<div class="note">${esc(note)}</div>`:''}</div>`).join('')}
+</body></html>`;
+}
+function plain(){return logItems().map(({ref,m,note})=>`${ref} | ${stampStr(m)} | ${m.who}\n${m.text}${m.f.length?'\nFlags: '+m.f.map(f=>CAT[f].name).join(', '):''}${note?'\nNote: '+note:''}`).join('\n\n')+`\n\nChat text SHA-256: ${S.hash}`+(S.kind==='zip'?`\nZip file SHA-256: ${S.fileHash}`:'')}
+const fname=ext=>'whatsapp-evidence-'+new Date().toISOString().slice(0,10)+'.'+ext;
+$('#expReport').onclick=()=>{if(!S.log.size)return toast('Add messages to the log first');saveFile(fname('html'),report(),'text/html')};
+$('#expCsv').onclick=()=>{if(!S.log.size)return toast('Add messages to the log first');saveFile(fname('csv'),csv(),'text/csv')};
+$('#expCopy').onclick=async()=>{if(!S.log.size)return toast('Add messages to the log first');const t=plain();
+  try{await navigator.clipboard.writeText(t);toast('Copied to clipboard')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'Copied to clipboard':'Copy blocked here: try the downloads')}};
+}
+</script>
+</body>
+</html>
