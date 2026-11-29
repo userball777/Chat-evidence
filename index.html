@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -123,6 +123,82 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .nojs{background:#fff3cd;color:#3d2e00;border:2px solid #c99a00;border-radius:10px;padding:16px;margin:20px 0}
 .nojs b{display:block;font-size:18px;margin-bottom:6px}
 footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color:var(--mute)}
+/* ---------- Full chat (WhatsApp look) ---------- */
+:root{--wa-bg:#efeae2;--wa-dot:rgb(0 0 0/.04);--wa-in:#ffffff;--wa-out:#d9fdd3;--wa-ink:#111b21;--wa-meta:#667781;--wa-head:#008069;--wa-headink:#ffffff;--wa-pill:#ffffff;--wa-pillink:#54656f;--wa-sys:#ffeecd;--wa-sysink:#54656f;--wa-link:#027eb5;--wa-att:rgb(0 0 0/.05)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--wa-bg:#0b141a;--wa-dot:rgb(255 255 255/.035);--wa-in:#202c33;--wa-out:#005c4b;--wa-ink:#e9edef;--wa-meta:#8696a0;--wa-head:#202c33;--wa-headink:#e9edef;--wa-pill:#182229;--wa-pillink:#8696a0;--wa-sys:#182229;--wa-sysink:#ffd279;--wa-link:#53bdeb;--wa-att:rgb(255 255 255/.06)}}
+:root[data-theme=dark]{--wa-bg:#0b141a;--wa-dot:rgb(255 255 255/.035);--wa-in:#202c33;--wa-out:#005c4b;--wa-ink:#e9edef;--wa-meta:#8696a0;--wa-head:#202c33;--wa-headink:#e9edef;--wa-pill:#182229;--wa-pillink:#8696a0;--wa-sys:#182229;--wa-sysink:#ffd279;--wa-link:#53bdeb;--wa-att:rgb(255 255 255/.06)}
+#v-chat{padding-top:14px}
+.wa{position:relative;display:flex;flex-direction:column;height:max(460px,calc(100dvh - 120px));border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--wa-bg);color:var(--wa-ink);font:14.5px/1.42 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.wa.max{position:fixed;inset:0;height:auto;z-index:30;border:0;border-radius:0}
+.wa-head{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--wa-head);color:var(--wa-headink);flex:none}
+.wa-av{width:40px;height:40px;border-radius:50%;background:#dfe5e7;color:#54656f;display:grid;place-items:center;font-weight:700;font-size:17px;flex:none}
+.wa-head .nm{font-weight:600;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-head .sub{font-size:12.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-head .grow{flex:1;display:grid}
+.wa-head button{background:transparent;color:inherit;border-color:rgb(255 255 255/.4);min-height:36px;padding:4px 10px;font-size:14px;flex:none}
+.wa-tools{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);font:14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;flex:none}
+.wa-tools label{display:flex;gap:6px;align-items:center}
+.wa-tools select,.wa-tools input{min-height:36px;padding:4px 8px;font-size:15px}
+.wa-scroll{position:relative;flex:1;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;padding:8px clamp(8px,5%,64px) 28px;background-color:var(--wa-bg);background-image:radial-gradient(var(--wa-dot) 1.2px,transparent 1.4px);background-size:20px 20px}
+.wa-day{display:flex;justify-content:center;margin:12px 0 8px}
+.wa-day span,.wa-float{background:var(--wa-pill);color:var(--wa-pillink);font-size:12.5px;padding:5px 12px;border-radius:8px;box-shadow:0 1px .5px rgb(11 20 26/.13)}
+.wa-float{position:absolute;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;opacity:0;transition:opacity .25s}
+.wa-float.on{opacity:1}
+.wa-sys{text-align:center;margin:8px auto;max-width:88%}
+.wa-sys span{display:inline-block;background:var(--wa-sys);color:var(--wa-sysink);font-size:12.5px;padding:5px 12px;border-radius:8px;box-shadow:0 1px .5px rgb(11 20 26/.13);overflow-wrap:anywhere}
+.wa-r{display:flex;padding:1px 0}
+.wa-r.out{justify-content:flex-end}
+.wa-r.first{margin-top:7px}
+.bub{position:relative;max-width:min(560px,80%);background:var(--wa-in);border-radius:8px;padding:6px 8px 7px 9px;box-shadow:0 1px .5px rgb(11 20 26/.13);overflow-wrap:anywhere;cursor:pointer}
+.out .bub{background:var(--wa-out)}
+.first.in .bub{border-top-left-radius:0}.first.out .bub{border-top-right-radius:0}
+.first.in .bub::before,.first.out .bub::before{content:"";position:absolute;top:0;width:8px;height:13px}
+.first.in .bub::before{left:-8px;background:var(--wa-in);clip-path:polygon(0 0,100% 0,100% 100%)}
+.first.out .bub::before{right:-8px;background:var(--wa-out);clip-path:polygon(0 0,100% 0,0 100%)}
+.bub .nm{display:block;font-weight:600;font-size:13px;margin-bottom:2px}
+.bub .tx,.bub .cap{white-space:pre-wrap}
+.bub .cap{display:block;padding:4px 4px 0 3px}
+.bub a{color:var(--wa-link)}
+.bub .tm{float:right;position:relative;top:7px;margin:0 0 0 12px;font-size:11px;line-height:15px;color:var(--wa-meta);white-space:nowrap}
+.out .bub .tm{color:color-mix(in srgb,var(--wa-ink) 55%,transparent)}
+.bub.media{padding:3px}
+.bub.media .tm{margin-right:5px}
+.bub.media .tm.ov{position:absolute;float:none;top:auto;right:7px;bottom:5px;margin:0;color:#fff;text-shadow:0 1px 2px rgb(0 0 0/.7)}
+.bub.stk{background:transparent;box-shadow:none;padding:0}
+.bub.stk::before{display:none}
+.bub.stk .tm{float:none;position:absolute;top:auto;right:4px;bottom:4px;background:var(--wa-pill);color:var(--wa-pillink);padding:0 6px;border-radius:8px}
+.thumb{display:block;width:min(300px,60vw);aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:var(--wa-att);cursor:zoom-in}
+.thumb+.thumb,.bub video+video{margin-top:3px}
+.stkimg{display:block;width:140px;height:140px;object-fit:contain}
+.bub video{display:block;width:min(300px,60vw);max-height:420px;border-radius:6px;background:#000}
+.bub audio{display:block;width:min(290px,62vw);height:42px;margin:3px}
+.fileatt{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:6px;background:var(--wa-att);min-width:min(240px,60vw);text-decoration:none;color:inherit!important}
+.fileatt small,.ph small{color:var(--wa-meta)}
+.ph{display:block;font-style:italic;color:var(--wa-meta);padding:2px 4px}
+.media .ph{padding:8px}
+.wa-r.flash .bub{animation:waflash 2.4s ease-out}
+@keyframes waflash{0%,45%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 1px .5px rgb(11 20 26/.13)}}
+.wa-r.sel .bub{box-shadow:0 0 0 2px var(--p0)}
+.wa-acts{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+.wa-acts.out{justify-content:flex-end}
+.wa-acts button{background:var(--bg);color:var(--ink)}
+.wa-end{text-align:center;color:var(--wa-meta);font-size:12.5px;padding:14px}
+.picklist{display:grid;gap:8px;margin-top:8px}
+.pickrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;min-height:54px;font-weight:500}
+.pickrow b{overflow-wrap:anywhere}
+.pickrow .note{white-space:nowrap}
+.lb{position:fixed;inset:0;z-index:60;background:#0b141a;color:#e9edef;display:flex;flex-direction:column}
+.lb-top{display:flex;align-items:center;gap:8px;padding:8px 12px;flex:none;font:14px/1.3 system-ui,sans-serif}
+.lb-who{flex:1;display:grid;min-width:0}.lb-who span{opacity:.75;font-size:13px}
+.lb-n{opacity:.75;white-space:nowrap}
+.lb-b{min-height:40px;padding:6px 12px;border:0;border-radius:8px;background:rgb(255 255 255/.12);color:#fff;font:600 14px system-ui,sans-serif;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.lb-box{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;touch-action:pinch-zoom}
+.lb-box img{max-width:100vw;max-height:calc(100dvh - 58px);object-fit:contain;cursor:zoom-in;display:block}
+.lb-box.zoom{place-items:start}.lb-box.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:0;border-radius:10px;background:rgb(0 0 0/.45);color:#fff;font-size:34px;line-height:1;cursor:pointer;padding:0}
+.lb-nav.prev{left:10px}.lb-nav.next{right:10px}
+.lb-nav:disabled{opacity:.25}
+@media(max-width:600px){.wa{height:calc(100dvh - 70px)}.bub{max-width:86%}.lb-b.wide{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.br{grid-template-columns:58px minmax(0,1fr) 42px}.hl span:nth-child(odd){visibility:hidden}table{font-size:13px}}
 </style>
@@ -131,7 +207,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color
 <div class="wrap">
 <header class="top">
   <h1>WhatsApp chat evidence review</h1>
-  <p class="lede">Upload a WhatsApp chat export. It flags messages that may matter in family proceedings: threats, abuse, control, use of the children, money, alcohol and admissions. It also maps patterns like late-night messaging and floods of unanswered texts. You then build a dated evidence log to hand to your solicitor.</p>
+  <p class="lede">Upload a WhatsApp chat export. It flags messages that may matter in family proceedings: threats, abuse, control, use of the children, money, alcohol and admissions. It also maps patterns like late-night messaging and floods of unanswered texts. You then build a dated evidence log to hand to your solicitor. You can also read the whole conversation as it looked in WhatsApp, with photos, videos and voice notes in place when you load the .zip.</p>
   <div class="lock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Runs entirely on this device. Your chat is never uploaded anywhere.</div>
 </header>
 
@@ -139,7 +215,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color
 <div id="install" class="install" hidden><b>Install on this iPhone</b><span>Tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. It then opens like an app, full-screen, and works without internet.</span></div>
 <div id="tray" class="tray">
   <strong>Choose your chat export</strong>
-  <span class="note">Either file works: the <b>.zip</b> WhatsApp creates when you export, or the <b>.txt</b> inside it (usually called <i>_chat.txt</i> or <i>WhatsApp Chat with …</i>). Zips that include photos and videos are fine; only the chat text is read. You can also drag a file here.</span>
+  <span class="note">Either file works: the <b>.zip</b> WhatsApp creates when you export, or the <b>.txt</b> inside it (usually called <i>_chat.txt</i> or <i>WhatsApp Chat with …</i>). Load the zip with media to see photos, videos and voice notes in the <b>Full chat</b> view. If the zip holds more than one chat text file, you'll be asked which one to open. You can also drag a file here.</span>
   <div class="row">
     <label for="file" class="pickbtn" id="pick">Choose file</label><input id="file" type="file" class="vh">
     <button id="sample" type="button">Try a fictional sample</button>
@@ -152,8 +228,8 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color
 
 <details id="howto">
   <summary>How to export a chat from WhatsApp</summary>
-  <p><b>iPhone:</b> open the chat → tap the contact's name at the top → <i>Export Chat</i> → <i>Without Media</i> → <i>Save to Files</i>. Then choose that .zip here.</p>
-  <p><b>Android:</b> open the chat → ⋮ menu → <i>More</i> → <i>Export chat</i> → <i>Without media</i> → save it to your phone or email it to yourself.</p>
+  <p><b>iPhone:</b> open the chat → tap the contact's name at the top → <i>Export Chat</i> → <i>Attach Media</i> (to see photos in the Full chat view) or <i>Without Media</i> → <i>Save to Files</i>. Then choose that .zip here.</p>
+  <p><b>Android:</b> open the chat → ⋮ menu → <i>More</i> → <i>Export chat</i> → <i>Include media</i> (for photos) or <i>Without media</i> → save it to your phone or email it to yourself.</p>
   <p class="note">Keep the original export file untouched, and keep the phone itself. Some WhatsApp versions cap how many messages an export holds. If the earliest date here looks too recent, the export may be cut short. Tell your solicitor if so.</p>
 </details>
 
@@ -167,6 +243,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color
     <button role="tab" data-v="flags" aria-selected="true">Flagged<span class="n" id="nFlags"></span></button>
     <button role="tab" data-v="patterns" aria-selected="false">Patterns</button>
     <button role="tab" data-v="search" aria-selected="false">Search</button>
+    <button role="tab" data-v="chat" aria-selected="false">Full chat</button>
     <button role="tab" data-v="log" aria-selected="false">Evidence log<span class="n" id="nLog"></span></button>
   </nav>
 
@@ -189,6 +266,21 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color
     </div>
     <p class="note" id="qCount"></p>
     <div id="qList"></div>
+  </section>
+
+  <section class="view hide" id="v-chat">
+    <div class="wa" id="wa">
+      <div class="wa-head"><div class="wa-av" id="waAv" aria-hidden="true"></div><div class="grow"><span class="nm" id="waName"></span><span class="sub" id="waSub"></span></div><button type="button" id="waMax">Expand</button></div>
+      <div class="wa-tools">
+        <label title="Your messages show on the right in green">Me (right, green)<select id="waMe"></select></label>
+        <label>Go to date<input type="date" id="waDate"></label>
+        <button type="button" class="sm" id="waFirst">First</button><button type="button" class="sm" id="waLast">Latest</button>
+        <span class="note" id="waMedia"></span>
+      </div>
+      <div class="wa-float" id="waFloat"></div>
+      <div class="wa-scroll" id="waScroll"><div id="waList"></div></div>
+    </div>
+    <p class="note">Tap a message to add it to the evidence log. Tap a photo to open the original full screen.</p>
   </section>
 
   <section class="view hide" id="v-log">
@@ -223,6 +315,12 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color
     <ol class="steps" id="steps"></ol>
     <div class="row" style="justify-content:flex-end"><button class="sm" id="progCancel" type="button">Cancel</button></div>
   </div>
+</div>
+<dialog id="pickTxt" aria-labelledby="pickT"><div class="dh"><b id="pickT">Which chat do you want to open?</b><button class="sm" id="pickCancel" type="button">Cancel</button></div><div class="db"><p class="note">This zip holds more than one text file. Choose the one to view. Photos and other media in the zip work with any of them.</p><div id="pickList" class="picklist"></div></div></dialog>
+<div id="lb" class="lb hide" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="lb-top"><div class="lb-who"><b id="lbWho"></b><span id="lbWhen"></span></div><span class="lb-n" id="lbN"></span><a class="lb-b wide" id="lbDl" download>Download</a><button class="lb-b wide" id="lbGo" type="button">Show in chat</button><button class="lb-b" id="lbX" type="button" aria-label="Close">✕</button></div>
+  <div class="lb-box" id="lbBox"><img id="lbImg" alt=""></div>
+  <button class="lb-nav prev" id="lbPrev" type="button" aria-label="Previous photo">‹</button><button class="lb-nav next" id="lbNext" type="button" aria-label="Next photo">›</button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -344,7 +442,7 @@ function decodeText(u){
 
 /* ---------- zip (reads only the parts it needs, so media-heavy zips are fine) ---------- */
 const BAD_ZIP="This zip looks damaged or incomplete. Try exporting the chat again, or unzip it and choose the .txt inside.";
-async function unzipBlob(blob){
+async function zipIndex(blob){
   const size=blob.size,tn=Math.min(size,65557),tail=await rd(blob,size-tn,size),tv=new DataView(tail.buffer);let e=-1;
   for(let i=tail.length-22;i>=0;i--) if(tv.getUint32(i,true)===0x06054b50){e=i;break}
   if(e<0) throw new Error(BAD_ZIP);
@@ -365,23 +463,44 @@ async function unzipBlob(blob){
     ents.push({method:dv.getUint16(off+10,true),csize,usize,lho,name:td.decode(cd.subarray(off+46,off+46+nl))});
     off+=46+nl+xl+cl;
   }
-  const files=ents.filter(x=>!/\/$/.test(x.name)&&!/__MACOSX|(^|\/)\._/.test(x.name));
-  const txt=files.filter(x=>/\.txt$/i.test(x.name));
-  if(!txt.length) throw new Error("There's no chat text file in this zip. Make sure it's the zip WhatsApp's Export Chat made.");
-  const base=x=>x.name.split('/').pop();
-  const pk=txt.find(x=>/^_chat\.txt$/i.test(base(x)))||txt.find(x=>/^whatsapp/i.test(base(x)))||txt.slice().sort((a,b)=>b.usize-a.usize)[0];
-  const lh=await rd(blob,pk.lho,pk.lho+30),lv=new DataView(lh.buffer);
+  return ents.filter(x=>!/\/$/.test(x.name)&&!/__MACOSX|(^|\/)\._/.test(x.name));
+}
+const zbase=x=>x.name.split('/').pop();
+async function entryStart(blob,ent){
+  const lh=await rd(blob,ent.lho,ent.lho+30),lv=new DataView(lh.buffer);
   if(lh.length<30||lv.getUint32(0,true)!==0x04034b50) throw new Error(BAD_ZIP);
-  const start=pk.lho+30+lv.getUint16(26,true)+lv.getUint16(28,true),part=blob.slice(start,start+pk.csize);
-  let bytes;
-  if(pk.method===0){bytes=new Uint8Array(await part.arrayBuffer());P.set(1)}
-  else if(pk.method===8){
+  return ent.lho+30+lv.getUint16(26,true)+lv.getUint16(28,true);
+}
+async function readEntry(blob,pk){
+  const start=await entryStart(blob,pk),part=blob.slice(start,start+pk.csize);
+  if(pk.method===0){const b=new Uint8Array(await part.arrayBuffer());P.set(1);return b}
+  if(pk.method===8){
     if(typeof DecompressionStream==='undefined') throw new Error("This browser can't open zip files. Unzip it first and choose the .txt inside.");
     const tot=pk.csize||1;let got=0;
     const count=new TransformStream({transform(ch,c){got+=ch.byteLength;P.set(got/tot,`${fmtMB(got)} of ${fmtMB(tot)} compressed`);c.enqueue(ch)}});
-    try{bytes=new Uint8Array(await new Response(part.stream().pipeThrough(count).pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}catch(e){throw new Error(BAD_ZIP)}
-  } else throw new Error("This zip uses a compression type the app can't read. Unzip it first and choose the .txt inside.");
-  return {bytes,inner:base(pk),media:files.length-1};
+    try{return new Uint8Array(await new Response(part.stream().pipeThrough(count).pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}catch(e){throw new Error(BAD_ZIP)}
+  }
+  throw new Error("This zip uses a compression type the app can't read. Unzip it first and choose the .txt inside.");
+}
+async function entryBlob(blob,ent,type){
+  const st=await entryStart(blob,ent);
+  if(ent.method===0) return blob.slice(st,st+ent.csize,type);
+  if(ent.method===8&&typeof DecompressionStream!=='undefined'){const b=await new Response(blob.slice(st,st+ent.csize).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();return new Blob([b],{type})}
+  throw new Error('unsupported');
+}
+function chooseTxt(list){
+  const pref=list.find(x=>/^_chat\.txt$/i.test(zbase(x)))||list.find(x=>/^whatsapp/i.test(zbase(x)));
+  const ordered=pref?[pref,...list.filter(x=>x!==pref)]:list.slice();
+  return new Promise((res,rej)=>{
+    const d=$('#pickTxt');let over=false;$('#prog').classList.add('hide');
+    $('#pickList').innerHTML=ordered.map((x,k)=>`<button type="button" class="pickrow" data-k="${k}"><b>${esc(x.name)}</b><span class="note">${fmtMB(x.usize)}${x===pref?' · usual WhatsApp name':''}</span></button>`).join('');
+    const done=(v,err)=>{if(over)return;over=true;d.onclose=null;try{d.close()}catch(e){d.removeAttribute('open')}$('#prog').classList.remove('hide');err?rej(err):res(v)};
+    $('#pickList').onclick=e=>{const b=e.target.closest('[data-k]');if(b)done(ordered[+b.dataset.k])};
+    $('#pickCancel').onclick=()=>done(null,new Error('cancelled'));
+    d.onclose=()=>done(null,new Error('cancelled'));
+    try{d.showModal()}catch(e){d.setAttribute('open','')}
+    setTimeout(()=>$('#pickList button')?.focus(),30);
+  });
 }
 
 /* ---------- state ---------- */
@@ -428,7 +547,7 @@ function card(m,opt={}){
   return `<article class="msg ${opt.tgt?'tgt':''}" data-i="${m.i}">
   <div class="meta"><span>${esc(fmtD(m.d))} · ${esc(fmtT(m.d,hasSec()))}</span>${m.sys?'<span>System notice</span>':`<span class="who"><i class="dot" style="background:${col(m.who)}"></i><b>${esc(m.who)}</b></span>`}${opt.noTags?'':tags}</div>
   <p class="txt ${m.sys?'sys':''}">${opt.plain?esc(m.text):hl(m.text,opt.re)}</p>
-  ${m.sys?'':`<div class="acts">${opt.noCtx?'':`<button class="sm" data-ctx="${m.i}">See context</button>`}<button class="sm ${inLog?'on':''}" data-log="${m.i}">${inLog?'In evidence log ✓':'Add to evidence log'}</button></div>`}
+  ${m.sys?'':`<div class="acts">${opt.noCtx?'':`<button class="sm" data-ctx="${m.i}">See context</button>`}<button class="sm" data-chat="${m.i}">Show in full chat</button><button class="sm ${inLog?'on':''}" data-log="${m.i}">${inLog?'In evidence log ✓':'Add to evidence log'}</button></div>`}
 </article>`;
 }
 function paged(el,items,render,size=120){
@@ -441,7 +560,7 @@ function paged(el,items,render,size=120){
 /* ---------- render ---------- */
 function renderTop(){
   const ms=S.msgs.filter(m=>!m.sys),a=ms[0]?.d,b=ms[ms.length-1]?.d;
-  $('#srcbar').innerHTML=`<span>${S.sample?'<b>Fictional sample conversation</b>':'Loaded <b>'+esc(S.name)+'</b>'+(S.kind==='zip'?' → read <b>'+esc(S.inner)+'</b>'+(S.media?' (skipped '+fmtN(S.media)+' media file'+(S.media>1?'s':'')+')':''):'')}</span><button class="sm" id="change">Load a different file</button><span>Dates read as ${S.ord==='DMY'?'day/month/year':S.ord==='MDY'?'month/day/year':'year/month/day'}.</span>`;
+  $('#srcbar').innerHTML=`<span>${S.sample?'<b>Fictional sample conversation</b>':'Loaded <b>'+esc(S.name)+'</b>'+(S.kind==='zip'?' → read <b>'+esc(S.inner)+'</b>'+(S.media?' ('+fmtN(S.media)+' media file'+(S.media>1?'s':'')+', shown in Full chat)':''):'')}</span><button class="sm" id="change">Load a different file</button><span>Dates read as ${S.ord==='DMY'?'day/month/year':S.ord==='MDY'?'month/day/year':'year/month/day'}.</span>`;
   $('#change').onclick=()=>{$('#tray').classList.remove('hide');$('#tray').scrollIntoView({behavior:'smooth'})};
   $('#strip').innerHTML=`<div><div class="k">Messages</div><div class="v">${ms.length.toLocaleString('en-GB')}</div></div>
   <div><div class="k">Period covered</div><div class="v" style="font-size:17px">${a?esc(fmtD(a))+' –<br>'+esc(fmtD(b)):'—'}</div></div>
@@ -506,14 +625,15 @@ function renderLog(){
   const items=[...S.log.keys()].sort((a,b)=>a-b).map(i=>S.msgs[i]);
   $('#nLog').textContent=items.length||'';
   if(!items.length){$('#logList').innerHTML='<div class="empty">Nothing logged yet. Use “Add to evidence log” on any message.</div>';return}
-  $('#logList').innerHTML=items.map((m,k)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="ref">Item E${k+1}</span><button class="sm" data-log="${m.i}">Remove</button></div>${card(m,{noTags:false}).replace(/<div class="acts">[\s\S]*?<\/div>/,`<div class="acts"><button class="sm" data-ctx="${m.i}">See context</button></div>`)}<label class="note" for="n${m.i}">Your note (what happened, why it matters)</label><textarea id="n${m.i}" data-note="${m.i}">${esc(S.log.get(m.i)||'')}</textarea></div>`).join('');
+  $('#logList').innerHTML=items.map((m,k)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="ref">Item E${k+1}</span><button class="sm" data-log="${m.i}">Remove</button></div>${card(m,{noTags:false}).replace(/<div class="acts">[\s\S]*?<\/div>/,`<div class="acts"><button class="sm" data-ctx="${m.i}">See context</button><button class="sm" data-chat="${m.i}">Show in full chat</button></div>`)}<label class="note" for="n${m.i}">Your note (what happened, why it matters)</label><textarea id="n${m.i}" data-note="${m.i}">${esc(S.log.get(m.i)||'')}</textarea></div>`).join('');
 }
 function render(){
   renderTop();renderFlags();
   if(S.view==='patterns')renderPatterns();if(S.view==='search')renderSearch();renderLog();
+  W.key='';if(S.view==='chat')chatInit();
 }
 function show(v){S.view=v;$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));
-  if(v==='patterns')renderPatterns();if(v==='search')renderSearch();if(v==='log')renderLog();}
+  if(v==='patterns')renderPatterns();if(v==='search')renderSearch();if(v==='log')renderLog();if(v==='chat')chatInit();}
 
 /* ---------- context dialog ---------- */
 const C={i:0,lo:0,hi:0,span:1};
@@ -526,10 +646,211 @@ $('#ctxUp').onclick=()=>{C.lo=Math.max(0,C.lo-15);drawCtx()};
 $('#ctxDown').onclick=()=>{C.hi=Math.min(S.msgs.length-1,C.hi+15);drawCtx()};
 $('#ctxClose').onclick=()=>{const d=$('#ctx');try{d.close()}catch(e){d.removeAttribute('open')}};
 
+/* ---------- full chat (WhatsApp look) ---------- */
+const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime','3gp':'video/3gpp',opus:'audio/ogg',ogg:'audio/ogg',m4a:'audio/mp4',mp3:'audio/mpeg',aac:'audio/aac',wav:'audio/wav',amr:'audio/amr',pdf:'application/pdf',vcf:'text/vcard'};
+const extOf=n=>((/\.([a-z0-9]{1,5})$/i.exec(n)||[])[1]||'').toLowerCase();
+const keyOf=n=>n.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').split('/').pop().trim().toLowerCase();
+const kindOf=n=>{const e=extOf(n),u=n.toUpperCase();
+  if(e==='webp'&&/STICKER/.test(u))return 'sticker';
+  if(/^(jpe?g|png|webp|gif|heic)$/.test(e))return 'image';
+  if(/^(mp4|m4v|mov|3gp)$/.test(e))return /(^|-)GIF/.test(u)?'gif':'video';
+  if(/^(opus|ogg|m4a|mp3|aac|wav|amr)$/.test(e))return 'audio';
+  return 'file'};
+const ICON={image:'📷',sticker:'🏷️',gif:'🎞️',video:'🎥',audio:'🎤',file:'📄',document:'📄',media:'📎','contact card':'👤'};
+const LABEL={image:'Photo',sticker:'Sticker',gif:'GIF',video:'Video',audio:'Voice message',file:'Document',document:'Document',media:'Media','contact card':'Contact card'};
+const MU=new Map();
+function resetMedia(){for(const p of MU.values())p.then(u=>u&&URL.revokeObjectURL(u));MU.clear();if(typeof LB!=='undefined')LB.all=null}
+function mediaURL(name){const k=keyOf(name);if(MU.has(k))return MU.get(k);
+  const ent=S.zip&&S.zip.map.get(k);
+  const p=ent?entryBlob(S.zip.blob,ent,MIME[extOf(name)]||'application/octet-stream').then(b=>URL.createObjectURL(b)).catch(()=>null):Promise.resolve(null);
+  MU.set(k,p);return p}
+const hasMedia=n=>!!(S.zip&&S.zip.map.has(keyOf(n)));
+
+function prep(m){
+  if(m.wa)return m.wa;
+  let t=m.text,refs=[],ed=false,om=null,omName='';
+  if(/<This message was edited>\s*$/.test(t)){ed=true;t=t.replace(/\s*<This message was edited>\s*$/,'')}
+  t=t.replace(/<attached: ([^>]+)>/g,(_,n)=>{refs.push(n.trim());return ''});
+  t=t.replace(/^(.+?\.[A-Za-z0-9]{2,5}) \(file attached\)[ \t]*$/gm,(_,n)=>{refs.push(n.trim());return ''});
+  t=t.trim();
+  if(!refs.length){
+    const first=t.split('\n')[0]||'';
+    const o=/^(?:(image|video|audio|sticker|gif|contact card) omitted|<media omitted>)$/i.exec(first);
+    const dm=/^(.*?)\s*(?:•[^\n]*)?\bdocument omitted$/i.exec(first);
+    if(o){om=(o[1]||'media').toLowerCase();t=t.split('\n').slice(1).join('\n').trim()}
+    else if(dm){om='document';omName=dm[1].trim();t=t.split('\n').slice(1).join('\n').trim()}
+  }
+  return m.wa={refs,cap:t,ed,om,omName,del:RX.deleted.test(t)};
+}
+const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+const fmtDay=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const fmtHM=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+function fmtText(t){
+  let h=esc(t);
+  h=h.replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]]/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  h=h.replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=$|[\s.,!?:;)])/gm,'$1<b>$2</b>')
+     .replace(/(^|[\s(])_(\S(?:[^_\n]*\S)?)_(?=$|[\s.,!?:;)])/gm,'$1<i>$2</i>')
+     .replace(/(^|[\s(])~(\S(?:[^~\n]*\S)?)~(?=$|[\s.,!?:;)])/gm,'$1<s>$2</s>');
+  return h;
+}
+function mediaHTML(n,i){
+  const k=kindOf(n),nm=esc(n);
+  if(!hasMedia(n))return `<span class="ph">${ICON[k]} ${LABEL[k]}<br><small>${esc(n)} · ${S.zip?'not in this zip':'load the .zip to see it'}</small></span>`;
+  if(k==='image')return `<img class="thumb" data-att="${nm}" data-i="${i}" alt="Photo. Opens full screen" role="button" tabindex="0">`;
+  if(k==='sticker')return `<img class="stkimg" data-att="${nm}" alt="Sticker">`;
+  if(k==='video')return `<video data-att="${nm}" controls playsinline preload="metadata"></video>`;
+  if(k==='gif')return `<video data-att="${nm}" autoplay muted loop playsinline></video>`;
+  if(k==='audio')return `<audio data-att="${nm}" controls preload="none"></audio>`;
+  const e=S.zip.map.get(keyOf(n));
+  return `<a class="fileatt" data-att="${nm}" target="_blank" rel="noopener"><span aria-hidden="true" style="font-size:26px">📄</span><span><b>${nm}</b><br><small>${esc(extOf(n).toUpperCase()||'File')} · ${fmtMB(e.usize)}</small></span></a>`;
+}
+function waRow(i){
+  const m=S.msgs[i],p=S.msgs[i-1];let h='';
+  if(!p||!sameDay(p.d,m.d))h+=`<div class="wa-day" data-i="${i}"><span>${esc(fmtDay(m.d))}</span></div>`;
+  if(m.sys)return h+`<div class="wa-sys" data-i="${i}"><span>${fmtText(m.text.replace(/^[^:\n]{1,80}: (?=\S)/,''))}</span></div>`;
+  const w=prep(m),out=m.who===W.me,first=!p||p.sys||p.who!==m.who||!sameDay(p.d,m.d);
+  const name=(!out&&first&&S.people.length>2)?`<span class="nm" style="color:${col(m.who)}">${esc(m.who)}</span>`:'';
+  let body,cls='bub',ov=false;
+  if(w.refs.length){
+    const ks=w.refs.map(kindOf);
+    if(ks.length===1&&ks[0]==='sticker'&&!w.cap&&hasMedia(w.refs[0]))cls+=' stk';else cls+=' media';
+    ov=!w.cap&&ks.every(k=>k==='image'||k==='video'||k==='gif')&&w.refs.every(hasMedia);
+    body=w.refs.map(n=>mediaHTML(n,i)).join('')+(w.cap?`<span class="cap">${fmtText(w.cap)}</span>`:'');
+  }else if(w.om){
+    body=`<span class="ph">${ICON[w.om]||'📎'} ${esc(w.omName||LABEL[w.om]||'Media')} <small>(not included in the export)</small></span>`+(w.cap?`<span class="tx">${fmtText(w.cap)}</span>`:'');
+  }else if(w.del)body=`<span class="ph">🚫 ${esc(w.cap)}</span>`;
+  else body=`<span class="tx">${fmtText(w.cap)}</span>`;
+  const tm=`<span class="tm${ov?' ov':''}">${w.ed?'Edited ':''}${esc(fmtHM(m.d))}</span>`;
+  return h+`<div class="wa-r ${out?'out':'in'}${first?' first':''}" data-i="${i}"><div class="${cls}" title="${esc(fmtD(m.d)+' '+fmtT(m.d,true)+' · '+m.who)}">${name}${body}${tm}</div></div>`;
+}
+
+const W={key:'',me:'',lo:0,hi:0,CH:150,MAX:900,io:null,busy:false};
+const sc=()=>$('#waScroll'),N=()=>S.msgs.length;
+function chunkHTML(a,b){let h='';for(let i=a;i<b;i++)h+=waRow(i);return `<div class="chunk">${h}</div>`}
+function watch(el){if(!W.io)return;el.querySelectorAll('[data-att]').forEach(x=>W.io.observe(x))}
+function unwatch(el){if(!W.io)return;el.querySelectorAll('[data-att]').forEach(x=>W.io.unobserve(x))}
+function loadAtt(el){
+  const n=el.getAttribute('data-att'),box=sc(),h0=el.getBoundingClientRect().height;
+  const fix=()=>{const r=el.getBoundingClientRect(),d=r.height-h0;if(d&&r.bottom<=box.getBoundingClientRect().top+2)box.scrollTop+=d};
+  mediaURL(n).then(u=>{
+    if(!u){el.outerHTML=`<span class="ph">${ICON[kindOf(n)]} ${esc(n)}<br><small>could not be read</small></span>`;return}
+    const t=el.tagName;
+    if(t==='IMG'){el.onload=()=>{if(el.classList.contains('thumb')&&el.naturalWidth){const r=el.naturalWidth/el.naturalHeight;el.style.aspectRatio=String(Math.min(1.9,Math.max(.75,r)))}fix()};
+      el.onerror=()=>{el.outerHTML=`<a class="fileatt" href="${u}" download="${esc(n)}"><span aria-hidden="true" style="font-size:26px">📷</span><span><b>${esc(n)}</b><br><small>This browser can't show this photo. Tap to download.</small></span></a>`};el.src=u}
+    else if(t==='VIDEO'){el.onloadedmetadata=fix;el.src=u}
+    else if(t==='AUDIO'){el.onerror=()=>{el.insertAdjacentHTML('afterend',`<a class="fileatt" href="${u}" download="${esc(n)}"><span aria-hidden="true">🎤</span><span><b>Voice message</b><br><small>This browser can't play it. Tap to download.</small></span></a>`);el.remove()};el.src=u}
+    else if(t==='A'){el.href=u;el.setAttribute('download',n)}
+  });
+}
+function trim(side){
+  const list=$('#waList'),box=sc();
+  while(W.hi-W.lo>W.MAX){
+    const ch=list.querySelectorAll('.chunk');if(ch.length<3)break;
+    if(side==='top'){const c=ch[0],h=c.offsetHeight;W.lo+=c.querySelectorAll('[data-i]:not(.wa-day)').length;unwatch(c);c.remove();box.scrollTop-=h}
+    else{const c=ch[ch.length-1];W.hi-=c.querySelectorAll('[data-i]:not(.wa-day)').length;unwatch(c);c.remove()}
+  }
+  endMarks();
+}
+function endMarks(){$('#waTopEnd')?.classList.toggle('hide',W.lo>0);$('#waBotEnd')?.classList.toggle('hide',W.hi<N())}
+function addBottom(){if(W.hi>=N())return false;const b=Math.min(N(),W.hi+W.CH);$('#waBotEnd').insertAdjacentHTML('beforebegin',chunkHTML(W.hi,b));watch($('#waBotEnd').previousElementSibling);W.hi=b;trim('top');return true}
+function addTop(){if(W.lo<=0)return false;const box=sc(),a=Math.max(0,W.lo-W.CH),h0=box.scrollHeight;$('#waTopEnd').insertAdjacentHTML('afterend',chunkHTML(a,W.lo));watch($('#waTopEnd').nextElementSibling);box.scrollTop+=box.scrollHeight-h0;W.lo=a;trim('bottom');return true}
+function fill(){const box=sc();for(let k=0;k<4;k++){let did=false;
+  if(box.scrollHeight-box.scrollTop-box.clientHeight<1600)did=addBottom()||did;
+  if(box.scrollTop<1600)did=addTop()||did;
+  if(!did)break}}
+function chatJump(i,how){
+  if(!N())return;const box=sc(),list=$('#waList');i=Math.max(0,Math.min(N()-1,i|0));
+  unwatch(list);
+  if(how==='end'){W.hi=N();W.lo=Math.max(0,W.hi-W.CH*2)}else{W.lo=Math.max(0,i-80);W.hi=Math.min(N(),W.lo+W.CH*2)}
+  list.innerHTML=`<div class="wa-end" id="waTopEnd">Start of the chat</div>${chunkHTML(W.lo,W.hi)}<div class="wa-end" id="waBotEnd">End of the chat</div>`;
+  watch(list);endMarks();
+  if(how==='end')box.scrollTop=box.scrollHeight;
+  else if(how==='top'&&i===0)box.scrollTop=0;
+  else{const el=list.querySelector(`.wa-r[data-i="${i}"],.wa-sys[data-i="${i}"]`)||list.querySelector(`[data-i="${i}"]`);
+    if(el){box.scrollTop=Math.max(0,el.offsetTop-box.clientHeight/3);if(how==='at'){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2600)}}}
+  fill();
+}
+function topIndex(){const box=sc(),r=box.getBoundingClientRect();
+  for(const y of [r.top+30,r.top+60,r.top+100]){const el=document.elementFromPoint(r.left+r.width/2,y)?.closest('[data-i]');if(el&&box.contains(el))return +el.dataset.i}
+  return W.lo}
+function chatInit(){
+  if(!N())return;
+  if(!W.io&&'IntersectionObserver' in window)W.io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){W.io.unobserve(e.target);loadAtt(e.target)}},{root:sc(),rootMargin:'1200px 0px'});
+  const key=S.hash+':'+N();if(W.key===key)return;W.key=key;
+  let me='';try{me=localStorage.getItem('wa-me:'+S.hash)||''}catch(e){}
+  W.me=S.people.includes(me)?me:(S.people[0]||'');
+  $('#waMe').innerHTML=S.people.map(p=>`<option>${esc(p)}</option>`).join('');$('#waMe').value=W.me;
+  headInfo();
+  const ms=S.msgs.filter(m=>!m.sys);
+  if(ms.length){$('#waDate').min=isoDay(ms[0].d);$('#waDate').max=isoDay(ms[ms.length-1].d)}
+  $('#waMedia').textContent=S.zip?(S.media?fmtN(S.media)+' media files from the zip':'This zip has no media files'):'Text only: load the WhatsApp .zip to see photos';
+  if(!W.io)$('#waMedia').textContent+=' (media loading not supported in this browser)';
+  chatJump(0,'top');
+}
+const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function headInfo(){
+  const others=S.people.filter(p=>p!==W.me),title=others.length?others.join(', '):W.me;
+  $('#waName').textContent=title;$('#waAv').textContent=(title.replace(/[^\p{L}\p{N}]/gu,'')[0]||'?').toUpperCase();
+  const ms=S.msgs.filter(m=>!m.sys);
+  $('#waSub').textContent=fmtN(ms.length)+' messages'+(ms.length?' · '+ms[0].d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' – '+ms[ms.length-1].d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'');
+}
+$('#waMe').onchange=e=>{W.me=e.target.value;try{localStorage.setItem('wa-me:'+S.hash,W.me)}catch(_){}headInfo();chatJump(topIndex(),'keep')};
+$('#waFirst').onclick=()=>chatJump(0,'top');
+$('#waLast').onclick=()=>chatJump(N()-1,'end');
+$('#waDate').onchange=e=>{const v=e.target.value;if(!v)return;const t=+new Date(v+'T00:00:00');let a=0,b=N();while(a<b){const c=(a+b)>>1;if(S.msgs[c].ts<t)a=c+1;else b=c}
+  if(a>=N()){chatJump(N()-1,'end');toast('No messages after that date');return}chatJump(a,'day')};
+$('#waMax').onclick=()=>{const w=$('#wa'),on=!w.classList.contains('max'),i=topIndex();w.classList.toggle('max',on);$('#waMax').textContent=on?'Close':'Expand';document.body.style.overflow=on?'hidden':'';chatJump(i,'keep')};
+let wsT,wfT;
+$('#waScroll').addEventListener('scroll',()=>{
+  if(wsT)return;wsT=requestAnimationFrame(()=>{wsT=0;fill();
+    const i=topIndex(),f=$('#waFloat');if(S.msgs[i]){f.textContent=fmtDay(S.msgs[i].d);f.style.top=(sc().offsetTop+8)+'px';f.classList.add('on');clearTimeout(wfT);wfT=setTimeout(()=>f.classList.remove('on'),1300)}});
+},{passive:true});
+$('#waList').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.matches('img.thumb')){openLB(+t.dataset.i,t.getAttribute('data-att'));return}
+  if(t.closest('a,audio,video,button,.wa-acts'))return;
+  const r=t.closest('.wa-r');if(!r)return;
+  const was=r.classList.contains('sel');
+  $$('#waList .wa-r.sel').forEach(x=>x.classList.remove('sel'));$$('#waList .wa-acts').forEach(x=>x.remove());
+  if(was)return;
+  const i=+r.dataset.i,on=S.log.has(i);r.classList.add('sel');
+  r.insertAdjacentHTML('afterend',`<div class="wa-acts ${r.classList.contains('out')?'out':''}"><button class="sm ${on?'on':''}" data-log="${i}">${on?'In evidence log ✓':'Add to evidence log'}</button><button class="sm" data-ctx="${i}">See context</button></div>`);
+});
+$('#waList').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('img.thumb')){e.preventDefault();openLB(+e.target.dataset.i,e.target.getAttribute('data-att'))}});
+
+/* ---------- full-screen photo viewer ---------- */
+const LB={all:null,k:0,fs:false};
+function imgList(){if(LB.all)return LB.all;const out=[];
+  for(const m of S.msgs){if(m.sys)continue;for(const n of prep(m).refs)if(kindOf(n)==='image'&&hasMedia(n))out.push({i:m.i,n})}
+  return LB.all=out}
+function openLB(i,n){const L=imgList();LB.k=Math.max(0,L.findIndex(x=>x.i===i&&x.n===n));
+  const lb=$('#lb');lb.classList.remove('hide');document.body.style.overflow='hidden';drawLB();
+  LB.fs=false;try{if(lb.requestFullscreen&&!document.fullscreenElement)lb.requestFullscreen().then(()=>LB.fs=true).catch(()=>{})}catch(e){}
+  $('#lbX').focus()}
+function drawLB(){const L=imgList(),it=L[LB.k];if(!it)return;const m=S.msgs[it.i],img=$('#lbImg');
+  $('#lbBox').classList.remove('zoom');img.removeAttribute('src');img.alt='Photo from '+m.who+', '+fmtD(m.d);
+  $('#lbWho').textContent=m.who;$('#lbWhen').textContent=fmtD(m.d)+' · '+fmtT(m.d,hasSec());$('#lbN').textContent=(LB.k+1)+' of '+fmtN(L.length);
+  $('#lbPrev').disabled=LB.k<=0;$('#lbNext').disabled=LB.k>=L.length-1;
+  const dl=$('#lbDl');dl.removeAttribute('href');dl.setAttribute('download',it.n.replace(/[\u200e\u200f]/g,''));
+  mediaURL(it.n).then(u=>{if(L[LB.k]!==it||!u)return;img.src=u;dl.href=u})}
+function closeLB(){$('#lb').classList.add('hide');if(!$('#wa').classList.contains('max'))document.body.style.overflow='';
+  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}LB.fs=false}
+const stepLB=d=>{const L=imgList(),k=LB.k+d;if(k<0||k>=L.length)return;LB.k=k;drawLB()};
+$('#lbX').onclick=closeLB;$('#lbPrev').onclick=()=>stepLB(-1);$('#lbNext').onclick=()=>stepLB(1);
+$('#lbGo').onclick=()=>{const it=imgList()[LB.k];closeLB();if(it){show('chat');chatJump(it.i,'at')}};
+$('#lbImg').onclick=()=>$('#lbBox').classList.toggle('zoom');
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&LB.fs&&!$('#lb').classList.contains('hide')){LB.fs=false;closeLB()}});
+document.addEventListener('keydown',e=>{if($('#lb').classList.contains('hide'))return;
+  if(e.key==='Escape'){e.preventDefault();closeLB()}else if(e.key==='ArrowLeft')stepLB(-1);else if(e.key==='ArrowRight')stepLB(1)});
+let tx0=null;
+$('#lbBox').addEventListener('touchstart',e=>{tx0=e.touches.length===1&&!$('#lbBox').classList.contains('zoom')?e.touches[0].clientX:null},{passive:true});
+$('#lbBox').addEventListener('touchend',e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>60)stepLB(dx<0?1:-1)},{passive:true});
+
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ctx){openCtx(+b.dataset.ctx,+(b.dataset.span||1));return}
+  if(b.dataset.chat){const d=$('#ctx');if(d.open){try{d.close()}catch(_){d.removeAttribute('open')}}show('chat');chatJump(+b.dataset.chat,'at');return}
   if(b.dataset.log){const i=+b.dataset.log;if(S.log.has(i)){S.log.delete(i);toast('Removed from evidence log')}else{S.log.set(i,'');toast('Added to evidence log')}saveLog();
     $$(`button[data-log="${i}"]`).forEach(x=>{if(x.textContent==='Remove')return;const on=S.log.has(i);x.classList.toggle('on',on);x.textContent=on?'In evidence log ✓':'Add to evidence log'});
     $('#nLog').textContent=S.log.size||'';if(S.view==='log')renderLog();return}
@@ -548,26 +869,32 @@ function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();
   r.onprogress=e=>{if(e.lengthComputable)P.set(e.loaded/e.total,`${fmtMB(e.loaded)} of ${fmtMB(e.total)}`)};
   r.onload=()=>res(r.result);r.onerror=()=>rej(r.error||new Error('Could not read the file.'));r.readAsArrayBuffer(f)})}
 const fail=err=>{P.end();if(err&&err.message==='cancelled'){toast('Stopped');return}$('#err').textContent=(err&&err.message)||String(err);$('#err').classList.remove('hide');$('#tray').classList.remove('hide')};
-const snap=()=>({msgs:S.msgs,ord:S.ord,log:S.log,raw:S.raw,name:S.name,hash:S.hash,fileHash:S.fileHash,inner:S.inner,media:S.media,kind:S.kind,sample:S.sample,focus:S.focus});
+const snap=()=>({msgs:S.msgs,ord:S.ord,log:S.log,raw:S.raw,name:S.name,hash:S.hash,fileHash:S.fileHash,inner:S.inner,media:S.media,kind:S.kind,sample:S.sample,focus:S.focus,zip:S.zip});
 async function loadSource(file,name,sample=false){
   if(P.on)return;const prev=snap();
   $('#err').classList.add('hide');
   let zip=false;
   try{const h=await rd(file,0,4);zip=h[0]===0x50&&h[1]===0x4b&&(h[2]===3||h[2]===5)}catch(e){}
-  P.start(zip?['hash','unzip','parse','scan','ui']:['read','hash','parse','scan','ui'],`${name} · ${zip?'zip':'text'} file · ${fmtMB(file.size)}`,zip?{hash:25}:{hash:4});
+  P.start(zip?['unzip','hash','parse','scan','ui']:['read','hash','parse','scan','ui'],`${name} · ${zip?'zip':'text'} file · ${fmtMB(file.size)}`,zip?{hash:25}:{hash:4});
   try{
     if(!file.size) throw new Error("This file is empty.");
-    let bytes,inner='',media=0,fileHash;
+    let bytes,inner='',media=0,fileHash,zipInfo=null;
     if(zip){
+      P.stage('unzip','Looking inside the zip…');
+      const files=await zipIndex(file),txt=files.filter(x=>/\.txt$/i.test(x.name));
+      if(!txt.length) throw new Error("There's no chat text file in this zip. Make sure it's the zip WhatsApp's Export Chat made.");
+      const pk=txt.length===1?txt[0]:await chooseTxt(txt);
+      P.set(0,'Unzipping '+zbase(pk)+'…');bytes=await readEntry(file,pk);inner=zbase(pk);
+      const mf=files.filter(x=>!/\.txt$/i.test(x.name));media=mf.length;
+      zipInfo={blob:file,map:new Map(mf.map(x=>[keyOf(x.name),x]))};
       P.stage('hash','Fingerprinting the zip file…');fileHash=await hashBlob(file);
-      P.stage('unzip','Finding the chat inside the zip…');const z=await unzipBlob(file);bytes=z.bytes;inner=z.inner;media=z.media;
     }else{
       P.stage('read');bytes=new Uint8Array(await readFile(file));await P.tick();P.stage('hash','Fingerprinting the chat text…');
     }
     const hash=await hashBytes(bytes);if(!zip)fileHash=hash;
     P.set(1,'Decoding text…');await P.tick();
     const raw=decodeText(bytes);bytes=null;
-    Object.assign(S,{name,hash,fileHash,inner,media,kind:zip?'zip':'txt',raw,sample});
+    resetMedia();Object.assign(S,{name,hash,fileHash,inner,media,kind:zip?'zip':'txt',raw,sample,zip:zipInfo});
     await build(prev);
   }catch(err){restore(prev,err)}
 }
